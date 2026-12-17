@@ -1,232 +1,112 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTimes, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { faEye, faEyeSlash, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import './LoginModal.css';
 
-const LoginModal = ({ isOpen, onClose, onSuccess }) => {
+const EMPTY = { username: '', login: '', password: '' };
+
+const LoginModal = ({ isOpen, onClose }) => {
+    const { login, register } = useAuth();
+    const dialogRef = useRef(null);
     const [mode, setMode] = useState('login');
+    const [form, setForm] = useState(EMPTY);
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [formData, setFormData] = useState({
-        email: '',
-        password: '',
-        confirmPassword: '',
-        username: '',
-        confirmationCode: ''
-    });
+    const isSignup = mode === 'signup';
 
-    const { signIn, signUp } = useAuth();
+    // A native dialog keeps focus inside, closes on Escape and dims the page.
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        if (isOpen && !dialog.open) {
+            setMode('login');
+            setError('');
+            dialog.showModal();
+        }
+        if (!isOpen && dialog.open) dialog.close();
+    }, [isOpen]);
 
-    const handleInputChange = (e) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value
-        });
+    const update = (event) => {
+        setForm({ ...form, [event.target.name]: event.target.value });
         setError('');
     };
 
-    const handleLogin = async (e) => {
-        e.preventDefault();
+    const handleSubmit = async (event) => {
+        event.preventDefault();
         setLoading(true);
-        setError('');
-
-        try {
-            const result = await signIn(formData.email, formData.password);
-            if (result.success) {
-                onSuccess();
-                onClose();
-            } else {
-                setError(result.error);
-            }
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleSignUp = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-        setError('');
-
-        if (formData.password !== formData.confirmPassword) {
-            setError('Passwords do not match');
-            setLoading(false);
-            return;
-        }
-
-        try {
-            const result = await signUp(formData.email, formData.password, formData.username);
-            if (result.success) {
-                setMode('login');
-                setError('Account created! Please log in.');
-            } else {
-                setError(result.error);
-            }
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleConfirmSignUp = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-        setError('');
-
-        // For local development, skip confirmation
-        setMode('login');
-        setError('Account confirmed! Please log in.');
+        const result = isSignup
+            ? await register(form.username, form.login, form.password)
+            : await login(form.login, form.password);
         setLoading(false);
+        if (result.success) {
+            setForm(EMPTY);
+            onClose();
+        } else {
+            setError(result.error);
+        }
     };
-
-    if (!isOpen) return null;
 
     return (
-        <div className="login-modal-overlay">
-            <div className="login-modal">
-                <button className="login-modal-close" onClick={onClose}>
-                    <FontAwesomeIcon icon={faTimes} />
-                </button>
+        <dialog
+            ref={dialogRef}
+            className="login-modal"
+            aria-labelledby="login-title"
+            onClose={onClose}
+            onClick={(event) => event.target === dialogRef.current && onClose()}
+        >
+            {isOpen && (
+                <div className="login-modal-body">
+                    <button className="login-close" onClick={onClose} aria-label="Close">
+                        <FontAwesomeIcon icon={faTimes} />
+                    </button>
+                    <h2 id="login-title">{isSignup ? 'Create your account' : 'Welcome back'}</h2>
+                    <p>{isSignup ? 'Keep your stats and climb the leaderboard.' : 'Sign in to pick up where you left off.'}</p>
 
-                <div className="login-modal-header">
-                    <h2>
-                        {mode === 'login' && 'Welcome Back!'}
-                        {mode === 'signup' && 'Join Greg\'s Games'}
-                        {mode === 'confirm' && 'Confirm Your Account'}
-                    </h2>
+                    <form onSubmit={handleSubmit}>
+                        {isSignup && (
+                            <label className="field">
+                                Username
+                                <input className="input" name="username" autoComplete="username" maxLength={20}
+                                    value={form.username} onChange={update} required />
+                            </label>
+                        )}
+                        <label className="field">
+                            {isSignup ? 'Email' : 'Email or username'}
+                            <input className="input" name="login" type={isSignup ? 'email' : 'text'}
+                                autoComplete={isSignup ? 'email' : 'username'}
+                                value={form.login} onChange={update} required />
+                        </label>
+                        <div className="field">
+                            <label htmlFor="login-password">Password{isSignup && ' (at least 8 characters)'}</label>
+                            <span className="password-field">
+                                <input className="input" id="login-password" name="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    autoComplete={isSignup ? 'new-password' : 'current-password'}
+                                    minLength={isSignup ? 8 : undefined}
+                                    value={form.password} onChange={update} required />
+                                <button type="button" onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                                    <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                                </button>
+                            </span>
+                        </div>
+                        {error && <p className="form-error" role="alert">{error}</p>}
+                        <button className="btn btn--play btn--large" disabled={loading}>
+                            {isSignup ? 'Create account' : 'Sign in'}
+                        </button>
+                    </form>
+
+                    <p className="login-switch">
+                        {isSignup ? 'Already have an account?' : 'New here?'}{' '}
+                        <button onClick={() => { setMode(isSignup ? 'login' : 'signup'); setError(''); }}>
+                            {isSignup ? 'Sign in' : 'Create an account'}
+                        </button>
+                    </p>
                 </div>
-
-                {error && <div className="login-error">{error}</div>}
-
-                {mode === 'login' && (
-                    <form onSubmit={handleLogin} className="login-form">
-                        <div className="form-group">
-                            <input
-                                type="email"
-                                name="email"
-                                placeholder="Email"
-                                value={formData.email}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                        <div className="form-group password-group">
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                name="password"
-                                placeholder="Password"
-                                value={formData.password}
-                                onChange={handleInputChange}
-                                required
-                            />
-                            <button
-                                type="button"
-                                className="password-toggle"
-                                onClick={() => setShowPassword(!showPassword)}
-                            >
-                                <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-                            </button>
-                        </div>
-                        <button type="submit" className="login-submit" disabled={loading}>
-                            {loading ? 'Signing In...' : 'Sign In'}
-                        </button>
-                        <p className="login-switch">
-                            Don't have an account?{' '}
-                            <button type="button" onClick={() => setMode('signup')}>
-                                Sign Up
-                            </button>
-                        </p>
-                    </form>
-                )}
-
-                {mode === 'signup' && (
-                    <form onSubmit={handleSignUp} className="login-form">
-                        <div className="form-group">
-                            <input
-                                type="text"
-                                name="username"
-                                placeholder="Username"
-                                value={formData.username}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <input
-                                type="email"
-                                name="email"
-                                placeholder="Email"
-                                value={formData.email}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                        <div className="form-group password-group">
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                name="password"
-                                placeholder="Password"
-                                value={formData.password}
-                                onChange={handleInputChange}
-                                required
-                            />
-                            <button
-                                type="button"
-                                className="password-toggle"
-                                onClick={() => setShowPassword(!showPassword)}
-                            >
-                                <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-                            </button>
-                        </div>
-                        <div className="form-group">
-                            <input
-                                type="password"
-                                name="confirmPassword"
-                                placeholder="Confirm Password"
-                                value={formData.confirmPassword}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                        <button type="submit" className="login-submit" disabled={loading}>
-                            {loading ? 'Creating Account...' : 'Create Account'}
-                        </button>
-                        <p className="login-switch">
-                            Already have an account?{' '}
-                            <button type="button" onClick={() => setMode('login')}>
-                                Sign In
-                            </button>
-                        </p>
-                    </form>
-                )}
-
-                {mode === 'confirm' && (
-                    <form onSubmit={handleConfirmSignUp} className="login-form">
-                        <p>Please enter the confirmation code sent to {formData.email}</p>
-                        <div className="form-group">
-                            <input
-                                type="text"
-                                name="confirmationCode"
-                                placeholder="Confirmation Code"
-                                value={formData.confirmationCode}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                        <button type="submit" className="login-submit" disabled={loading}>
-                            {loading ? 'Confirming...' : 'Confirm Account'}
-                        </button>
-                    </form>
-                )}
-            </div>
-        </div>
+            )}
+        </dialog>
     );
 };
 
 export default LoginModal;
-

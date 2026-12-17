@@ -1,200 +1,150 @@
-// src/pages/GamePage.jsx
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCheck, faCopy, faCrown, faRightFromBracket, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { useGame } from '../contexts/GameContext';
-import './GamePage.css';
+import Avatar from './common/Avatar';
 import GameChat from './game-ui/chat/GameChat';
+import './GamePage.css';
 
-const GamePage = ({ children, isMobile }) => {
-    const {
-        socket,
-        roomCode, 
-        playerId, 
-        isHost,
-        gameState,
-        chatHistory,  // Make sure this is destructured
-        fetchGameState,
-        leaveRoom,
-        deleteRoom,
-        error,
-        isLoadingGame,
-    } = useGame();
+const InviteButton = ({ gameType, roomCode }) => {
+    const [copied, setCopied] = useState(false);
 
-    const navigate = useNavigate();
-    const { gameType } = useParams();
-
-    const [minPlayersRequired, setMinPlayersRequired] = useState(0);
-    const [maxPlayersAllowed, setMaxPlayersAllowed] = useState(0);
-    const [isChatVisible, setIsChatVisible] = useState(false);
-
-    useEffect(() => {
-        console.log('GamePage: chatHistory updated:', chatHistory);
-    }, [chatHistory]);
-
-    const handleLeaveRoom = async () => {
-        if (window.confirm("Are you sure you want to leave this room?")) {
-            await leaveRoom();
+    const copy = async () => {
+        const link = `${window.location.origin}/lobby/${gameType}?code=${roomCode}`;
+        try {
+            await navigator.clipboard.writeText(link);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            window.prompt('Copy this link to invite friends:', link);
         }
     };
-
-    const handleDeleteRoom = async () => {
-        if (!window.confirm("Are you sure you want to delete this room? This cannot be undone.")) {
-            return;
-        }
-        await deleteRoom();
-    };
-
-    useEffect(() => {
-        if (roomCode && playerId && !gameState) {
-            fetchGameState();
-        } else if (!roomCode && !isLoadingGame) {
-            console.warn("GamePage: No roomCode found or room deleted. Redirecting to home.");
-            navigate('/');
-        }
-    }, [roomCode, playerId, gameState, fetchGameState, isLoadingGame, navigate]);
-
-
-    useEffect(() => {
-        if (gameState) {
-            setMinPlayersRequired(gameState.MIN_PLAYERS || 0);
-            setMaxPlayersAllowed(gameState.MAX_PLAYERS || 0);
-        }
-    }, [gameState]);
-
-    const allPlayersData = gameState?.all_players_data || [];
-    const currentPlayers = allPlayersData.length;
-    const currentPlayerName = allPlayersData.find(p => p.id === gameState?.current_turn_player_id)?.name;
-    const displayGameType = gameType ? gameType.charAt(0).toUpperCase() + gameType.slice(1).toLowerCase() : 'Game';
-
-    if (isLoadingGame || !gameState || !gameState.all_players_data || !roomCode || !playerId) {
-        return (
-            <div className="game-page-loading">
-                <p>Loading {displayGameType} game data...</p>
-                {(error && !isLoadingGame) && <p className="error-message">{error}</p>} {/* Show error if not loading */}
-            </div>
-        );
-    }
 
     return (
-        <div className="game-page-container">
-            {!isMobile && (
-                <div className="game-page-top-info desktop-ui">
-                    <h2 className="game-page-title">{displayGameType} Game Board</h2>
+        <button className="btn" onClick={copy}>
+            <FontAwesomeIcon icon={copied ? faCheck : faCopy} /> {copied ? 'Link copied' : 'Copy invite link'}
+        </button>
+    );
+};
 
-                    <div className="lobby-status-section">
-                        <h4>Lobby Status</h4>
-                        <div className="lobby-status-grid">
-                            <div className="lobby-status-row">
-                                <span className="lobby-label">Current:</span>
-                                <div className="status-indicator-group">
-                                    <span className={`status-light ${currentPlayers >= minPlayersRequired ? 'active-game' : 'inactive-game'}`}></span>
-                                    <span className="status-value">{currentPlayers}</span>
-                                </div>
-                            </div>
-                            <div className="lobby-status-row">
-                                <span className="lobby-label">Min Players:</span>
-                                <span className="status-value">{minPlayersRequired}</span>
-                            </div>
-                            <div className="lobby-status-row">
-                                <span className="lobby-label">Max Players:</span>
-                                <span className="status-value">{maxPlayersAllowed}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="header-right-info-column">
-                        <div className="room-code-display">
-                            <span className="room-code-label">ROOM CODE</span>
-                            <span className="room-code-value">{roomCode}</span>
-                        </div>
+const WaitingRoom = ({ game, gameType, playerId, isHost, isBusy, onStart }) => {
+    const players = game.all_players_data;
+    const missing = game.MIN_PLAYERS - players.length;
 
-                        <div className="room-management-actions game-page-actions">
-                            <button onClick={handleLeaveRoom} className="button leave-room-button">
-                                Leave Room
-                            </button>
-                            {isHost && (
-                                <button onClick={handleDeleteRoom} className="button delete-room-button">
-                                    Delete Room
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
+    return (
+        <div className="game-overlay">
+            <div className="panel waiting-room">
+                <p>Room code</p>
+                <h1 className="room-code">{game.room_code}</h1>
+                <InviteButton gameType={gameType} roomCode={game.room_code} />
 
-            {isMobile && (
-                <div className="game-page-top-info mobile-ui">
-                    <h2 className="game-page-title-mobile">{displayGameType} Board</h2>
-                    <div className="mobile-info-bar">
-                        <div className="mobile-room-code">
-                            <span>Room:</span> <strong>{roomCode}</strong>
-                        </div>
-                        <div className="mobile-player-count">
-                            <span>Players:</span> {currentPlayers}/{maxPlayersAllowed}
-                        </div>
-                    </div>
-                    <div className="mobile-game-actions-bar">
-                        <button onClick={handleLeaveRoom} className="button small-button mobile-action-button">
-                            Leave
-                        </button>
-                        {isHost && (
-                            <button onClick={handleDeleteRoom} className="button small-button mobile-action-button delete-button">
-                                Delete
-                            </button>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            <div className="player-status-sidebar">
-                <div className="player-list-grid">
-                    {allPlayersData.map(player => (
-                        <div key={player.id} className={`player-item ${player.id === playerId ? 'you' : ''}`}>
-                            <div className="player-name-wrapper">
-                                <div className="status-light-container">
-                                    <span className={`status-light ${player.is_active ? 'active' : 'inactive'}`}></span>
-                                </div>
-                                <span className="player-name">
-                                    {player.id === gameState.current_turn_player_id && gameState.game_started && (
-                                        <span className="status-light current-turn-light"></span>
-                                    )}  
-                                    {player.name}
-                                    {player.id === playerId && " (You)"}
-                                    {gameState.host_id === player.id && " (Host)"}
-                                </span>
-                            </div>
-                            <span className="player-hand-size">Cards: {player.hand_size}</span>
-                            {gameState.game_started && gameState.rankings && gameState.rankings[player.id] && (
-                                <span className="player-rank">Rank: {gameState.rankings[player.id].rank}</span>
-                            )}
-                        </div>
+                <ul className="waiting-players">
+                    {players.map((player) => (
+                        <li key={player.id}>
+                            <Avatar name={player.name} />
+                            <span>{player.name}{player.id === playerId && ' (you)'}</span>
+                            {player.id === game.host_id && <FontAwesomeIcon icon={faCrown} title="Host" className="crown" />}
+                        </li>
                     ))}
+                    {Array.from({ length: Math.max(0, missing) }, (_, i) => <li key={i} className="is-empty">Open seat</li>)}
+                </ul>
+
+                {isHost ? (
+                    <button className="btn btn--play btn--large" disabled={missing > 0 || isBusy} onClick={onStart}>
+                        {missing > 0 ? `Waiting for ${missing} more` : 'Start game'}
+                    </button>
+                ) : (
+                    <p>{missing > 0 ? `Waiting for ${missing} more to join.` : 'Waiting for the host to start.'}</p>
+                )}
+            </div>
+        </div>
+    );
+};
+
+const Results = ({ game, playerId, isHost, isBusy, onStart, onLeave }) => {
+    const ranked = [...game.all_players_data].sort((a, b) => a.rank - b.rank);
+
+    return (
+        <div className="game-overlay">
+            <div className="panel results">
+                <h1>{ranked[0].id === playerId ? 'You are the President!' : `${ranked[0].name} is the President!`}</h1>
+                <ol>
+                    {ranked.map((player) => (
+                        <li key={player.id} className={player.id === playerId ? 'is-you' : ''}>
+                            <span className="results-place">{player.rank}</span>
+                            <Avatar name={player.name} />
+                            <span className="results-name">{player.name}</span>
+                            <span className="results-title">{player.rank_name}</span>
+                        </li>
+                    ))}
+                </ol>
+                <div className="results-actions">
+                    {isHost
+                        ? <button className="btn btn--play btn--large" disabled={isBusy} onClick={onStart}>Play again</button>
+                        : <p>Waiting for the host to deal again.</p>}
+                    <button className="btn btn--ghost" onClick={onLeave}>Leave</button>
                 </div>
             </div>
+        </div>
+    );
+};
 
-            {/* Game Messages */}
-            {gameState.game_message && <p className="game-message">{gameState.game_message}</p>}
+// Everything the games share: the room bar, waiting room, results and chat. The board itself is `children`.
+const GamePage = ({ children }) => {
+    const { gameType, roomCode: urlCode } = useParams();
+    const { socket, roomCode, playerId, gameState, isHost, isBusy, chatHistory, startGame, leaveRoom, deleteRoom } = useGame();
+    const [isChatVisible, setIsChatVisible] = useState(false);
 
-            {/* Add GameChat as global component */}
+    // Opened from a link, or after leaving: offer to join instead.
+    if (!roomCode || roomCode !== urlCode.toUpperCase()) {
+        return <Navigate to={`/lobby/${gameType}?code=${urlCode}`} replace />;
+    }
+    if (!gameState) {
+        return <p className="game-loading">Setting up the table…</p>;
+    }
+
+    const isOver = gameState.is_game_over;
+    const isPlaying = gameState.game_started;
+
+    const handleLeave = () => {
+        if (!isPlaying || window.confirm('Leave the game? You will give up your hand.')) leaveRoom();
+    };
+    const handleDelete = () => {
+        if (window.confirm('Close this room for everyone?')) deleteRoom();
+    };
+
+    return (
+        <div className="game-page">
+            {children}
+
+            <div className="room-bar">
+                <span className="room-chip">Room <strong>{roomCode}</strong></span>
+                <button className="room-button" onClick={handleLeave} aria-label="Leave room" title="Leave room">
+                    <FontAwesomeIcon icon={faRightFromBracket} />
+                </button>
+                {isHost && (
+                    <button className="room-button" onClick={handleDelete} aria-label="Close room" title="Close room">
+                        <FontAwesomeIcon icon={faTrash} />
+                    </button>
+                )}
+            </div>
+
+            {!isPlaying && !isOver && (
+                <WaitingRoom game={gameState} gameType={gameType} playerId={playerId} isHost={isHost} isBusy={isBusy} onStart={startGame} />
+            )}
+            {isOver && (
+                <Results game={gameState} playerId={playerId} isHost={isHost} isBusy={isBusy} onStart={startGame} onLeave={handleLeave} />
+            )}
+
             <GameChat
                 socket={socket}
                 roomCode={roomCode}
+                playerId={playerId}
                 chatHistory={chatHistory}
                 isVisible={isChatVisible}
-                onToggle={() => setIsChatVisible(!isChatVisible)}
-                isMobile={isMobile}
+                onToggle={() => setIsChatVisible((visible) => !visible)}
             />
-
-            {/* Render game-specific content passed as children */}
-            {/* The child component (e.g., AssholeGamePage) will get its props from context now */}
-            {React.Children.map(children, child => {
-                if (React.isValidElement(child)) {
-                    return React.cloneElement(child, { isMobile: isMobile });
-                }
-                return child;
-            })}
-
-            {error && <p className="error-message">{error}</p>}
-
         </div>
     );
 };

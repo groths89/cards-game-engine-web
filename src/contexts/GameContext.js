@@ -1,23 +1,10 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import io from 'socket.io-client';
-
 import api from '../api';
+import { useAuth } from './AuthContext';
 
-const getBackendUrl = ()  => {
-    if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-        return 'http://localhost:8080'
-    }
-
-    return 'https://api.gregsgames.social'
-}
-
-const BACKEND_URL = getBackendUrl();
-const socket = io(BACKEND_URL, {
-    autoConnect: false,
-    withCredentials: true,
-    transports: ['websocket', 'polling']
-});
+const socket = io({ autoConnect: false, transports: ['websocket', 'polling'] });
 
 const GameContext = createContext(null);
 
@@ -31,506 +18,170 @@ export const useGame = () => {
 
 export const GameProvider = ({ children }) => {
     const navigate = useNavigate();
-    const [playerInfo, setPlayerInfo] = useState({
-        id: localStorage.getItem('player_id') || null,
-        name: localStorage.getItem('player_name') || '',
-        roomCode: localStorage.getItem('room_code') || null,
-    });
-    const { id: playerId, name: playerName, roomCode } = playerInfo;
+    const { playerId, sessionRoomCode } = useAuth();
+
+    const [roomCode, setRoomCode] = useState(sessionRoomCode);
     const [gameState, setGameState] = useState(null);
-
-    const playerIdRef = useRef(playerId);
-    const roomCodeRef = useRef(roomCode);
-    const playerNameRef = useRef(playerName);
-    const gameStateRef = useRef(null);
-
-    useEffect(() => { playerIdRef.current = playerId; }, [playerId]);
-    useEffect(() => { roomCodeRef.current = roomCode; }, [roomCode]);
-    useEffect(() => { playerNameRef.current = playerName; }, [playerName]);
-    useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
-
     const [lobbyRooms, setLobbyRooms] = useState([]);
-    const [isConnected, setIsConnected] = useState(false);
-    const [isHost, setIsHost] = useState(() => localStorage.getItem('isHost') === 'true' || false);
-    const [isFetchingGameState, setIsFetchingGameState] = useState(false);
-    const [isFetchingRooms, setIsFetchingRooms] = useState(false);
-    const [error, setError] = useState(null);
-    const [errorMessage, setErrorMessage] = useState('');
-    const [statusMessage, setStatusMessage] = useState('');
     const [chatHistory, setChatHistory] = useState([]);
+    const [isConnected, setIsConnected] = useState(false);
+    const [isBusy, setIsBusy] = useState(false);
+    const [notice, setNotice] = useState(null); // A short message shown to the player
 
-    const resetGameContextState = useCallback(() => {
-        setIsHost(false);
-        setGameState(null);
-        setIsFetchingGameState(false);
-        setIsFetchingRooms(false);
-        setError(null);
+    // Socket handlers outlive renders, so they read the current room from here.
+    const roomCodeRef = useRef(roomCode);
 
-        localStorage.removeItem('room_code');
-        localStorage.removeItem('player_id');
-        localStorage.removeItem('player_name');
-        localStorage.removeItem('isHost');
+    const enterRoom = useCallback((code, state) => {
+        roomCodeRef.current = code;
+        setRoomCode(code);
+        setGameState(state);
     }, []);
 
-    const updateGameState = useCallback((data) => {
-        console.log('GameContext: Received game_state_update:', data);
-        if (data.room_code === roomCodeRef.current) {
-            setGameState(data);
-            setIsHost(data.host_id === playerIdRef.current);
-            // --- IMPORTANT LOGGING FOR DIAGNOSIS ---
-            console.log(`Player ID in context (current user): ${playerIdRef.current}`);
-            console.log(`Is this player the host? ${data.host_id === playerIdRef.current}`);
-            console.log(`Total players in received payload: ${data.all_players_data ? data.all_players_data.length : 'N/A'}`);
-            if (data.all_players_data) {
-                console.log(`Player names in received payload: ${data.all_players_data.map(p => p.name).join(', ')}`);
-            } else {
-                console.warn("Payload missing 'all_players_data'.");
-            }
-            console.log(`Your hand size in received payload: ${data.your_hand ? data.your_hand.length : 'N/A'}`);
-            // --- END IMPORTANT LOGGING ---
-        } else {
-            console.warn("GameContext: Received game_state_update for a different roomCode, ignoring.", data.room_code, roomCodeRef.current);
-        }        
-    }, []);
+    const exitRoom = useCallback(() => {
+        if (roomCodeRef.current) socket.emit('leave_game_room_socket', { room_code: roomCodeRef.current });
+        enterRoom(null, null);
+        setChatHistory([]);
+    }, [enterRoom]);
 
-    const fetchGameState = useCallback(async () => {
-        if (!roomCodeRef.current || !playerIdRef.current) {
-            console.warn("GameContext: Cannot fetch game state, roomCode or playerId missing.");
-            setGameState(null);
-            setIsFetchingGameState(false); 
-            return { success: false, message: "Missing roomCode or playerId." };
-        }
+    // Signing in or out makes you a different player, with your own room or none.
+    useEffect(() => {
+        if ((sessionRoomCode || null) !== roomCodeRef.current) enterRoom(sessionRoomCode, null);
+        // Only when the player changes: later room changes are handled by the actions below.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [playerId]);
 
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-            const response = await api.getGameState(roomCodeRef.current, playerIdRef.current);
+    const showNotice = useCallback((text) => setNotice({ text, id: Date.now() }), []);
 
-            if (response.success) {
-                updateGameState(response);
-                setError(null);
-                return { success: true, ...response };
-            } else {
-                console.error("GameContext: Failed to fetch game state:", response.error);
-                setError(response.error || "Failed to fetch game state.");
-                if (response.error === "Game room not found." || response.error === "Player not found in this game or invalid game state.") {
-                    console.log("GameContext: Room or player invalid, resetting game state.");
-                    resetGameContextState();
-                    navigate('/');
-                }
-                return { success: false, message: response.error || "Failed to fetch game state." };
-            }
-        } catch (err) {
-            console.error("GameContext: API error fetching game state:", err);
-            setError(`Network error: ${err.message}`);
-            return { success: false, message: `Network error: ${err.message}` };
-        } finally {
-            setIsFetchingGameState(false);
-        }
-    }, [navigate, resetGameContextState, updateGameState]);
+    useEffect(() => {
+        if (!notice) return undefined;
+        const timer = setTimeout(() => setNotice(null), 4000);
+        return () => clearTimeout(timer);
+    }, [notice]);
 
-    const createNewRoom = useCallback(async (gameType, newPlayerName) => {
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-            const response = await api.createRoom(gameType, newPlayerName);
-            if (response.success) {
-                setPlayerInfo({
-                    id: response.player_id,
-                    name: response.player_name,
-                    roomCode: response.room_code,
-                });
-                setIsHost(true);
-                updateGameState(response.game_state);
+    // The server ties a socket to whoever the visitor is when it connects,
+    // so connect once we have a session and again whenever the visitor changes.
+    useEffect(() => {
+        if (!playerId) return undefined;
 
-                localStorage.setItem('player_id', response.player_id);
-                localStorage.setItem('room_code', response.room_code);
-                localStorage.setItem('player_name', response.player_name);
-                localStorage.setItem('isHost', 'true');
-
-                socket.emit('join_game_room_socket', { 
-                    room_code: response.room_code, 
-                    player_id: response.player_id 
-                });
-                console.log(`Emitted join_game_room_socket for room: ${response.room_code}`);
-
-                navigate(`/game/${gameType}/${response.room_code}`);
-                return response.player_id;
-            } else {
-                setError(response.error || "Failed to create room.");
-                return { success: false, error: response.error };
-            }
-        } catch (error) {
-            setError(`Network error: ${error.message}`);
-            return { success: false, error: 'Network error or server unavailable.' };
-        } finally {
-            setIsFetchingGameState(false);
-        }
-    }, [navigate, updateGameState]);
-
-    const joinExistingRoom = useCallback(async (code, playerName) => {
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-            const response = await api.joinRoom(code, playerName);
-            if (response.success) {
-                setPlayerInfo({
-                    id: response.player_id,
-                    name: response.player_name,
-                    roomCode: code,
-                });
-                setIsHost(false);
-                updateGameState(response.game_state);
-
-                localStorage.setItem('player_id', response.player_id);
-                localStorage.setItem('room_code', code);
-                localStorage.setItem('player_name', response.player_name);
-                localStorage.setItem('isHost', (response.game_state.host_id === response.player_id).toString());
-
-                socket.emit('join_game_room_socket', { 
-                    room_code: code, 
-                    player_id: response.player_id 
-                });
-                console.log(`Emitted join_game_room_socket for room: ${code}`);
-
-                navigate(`/game/${response.game_type || 'asshole'}/${code}`);
-                return { success: true, room_code: code, player_id: response.player_id };
-            } else {
-                setError(response.error || "Failed to join room.");
-                return { success: false, error: response.error };
-            }
-        } catch (error) {
-            setError(`Network error: ${error.message}`);
-            return { success: false, error: 'Network error or server unavailable.' };
-        } finally {
-            setIsFetchingGameState(false);
-        }
-    }, [navigate, updateGameState]);
-
-    const getActiveRooms = useCallback(async (gameType) => {
-        setIsFetchingRooms(true);
-        try {
-            const result = await api.getActiveRooms(gameType);
-
-            if (result.success) {
-                console.log("Fetched lobbies successfully:", result.rooms);
-                setLobbyRooms(result.rooms)
-                return { success: true, rooms: result.rooms };
-            } else {
-                console.error(`API Error for getActiveRooms:`, result.error || 'Unknown error');
-                return { success: false, error: result.error || 'An unexpected error occurred.' };
-            }
-        } catch (unexpectedError) {
-            console.error(`Unhandled Error in getActiveRooms callback:`, unexpectedError);
-            return { success: false, error: 'An unexpected client-side error occurred.' };
-        } finally {
-            setIsFetchingRooms(false);
-        }
-    }, []);
-
-    const leaveRoom = useCallback(async () => {
-        const currentRoomCode = roomCodeRef.current;
-        const currentPlayerId = playerIdRef.current;
-
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-            if (currentRoomCode && currentPlayerId) {
-                const response = await api.leaveRoom(currentRoomCode, currentPlayerId);
-                if (response.success) {
-                    console.log("Left room successfully on backend.");
-                    socket.emit('leave_game_room_socket', { room_code: currentRoomCode, player_id: currentPlayerId });
-                    console.log(`Emitted leave_game_room_socket for room: ${currentRoomCode}`);
-                } else {
-                    setError(response.error || "Error leaving room on backend.");
-                }
-            } else {
-                console.warn("Attempted to leave room without roomCode or playerId.");
-            }
-        } catch (error) {
-            setError(`Network error: ${error.message}`);
-        } finally {
-            resetGameContextState();
-            navigate('/');
-        }
-    }, [navigate, resetGameContextState]);
-
-    const deleteRoom = useCallback(async () => {
-        const currentRoomCode = roomCodeRef.current;
-        const currentPlayerId = playerIdRef.current;
-
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-            if (currentRoomCode && currentPlayerId) {
-                const response = await api.deleteRoom(currentRoomCode, currentPlayerId);
-                if (response.success) {
-                    console.log("Room deleted successfully on backend.");
-                    socket.emit('leave_game_room_socket', { room_code: currentRoomCode, player_id: currentPlayerId });
-                    console.log(`Emitted leave_game_room_socket for room: ${currentRoomCode}`);
-                } else {
-                    setError(response.error || "Error deleting room on backend.");
-                }
-            } else {
-                console.warn("Attempted to delete room without roomCode or playerId.");
-            }
-        } catch (error) {
-            setError(`Network error: ${error.message}`);
-        } finally {
-            resetGameContextState();
-            navigate('/');
-        }
-    }, [navigate, resetGameContextState]);
-
-    const startGame = useCallback(async () => {
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-        if (!roomCodeRef.current || !playerIdRef.current) {
-            setError("Cannot start game: roomCode or playerId missing.");
-            return { success: false, error: "Cannot start game: roomCode or playerId missing." };
-        }
-        const response = await api.startGame(roomCodeRef.current, playerIdRef.current);
-        if (response.success) {
-            console.log("Game started successfully:", response.message);
-            return { success: true };
-        } else {
-            setError(response.error || "Failed to start game.");
-            return { success: false, error: response.error };
-        }
-        } catch (err) {
-        console.error('Error starting game:', err);
-        setError('Network error or server unavailable.');
-        return { success: false, error: 'Network error or server unavailable.' };
-        } finally {
-            setIsFetchingGameState(false);
-        }
-    }, []);
-
-    const playCards = useCallback(async (cardsToPlay) => {
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-        if (!roomCodeRef.current || !playerIdRef.current || !gameStateRef.current) {
-            setError('Not in a game or missing player/game info.');
-            return { success: false, error: 'Not in a game or missing player/game info.' };
-        }
-        const response = await api.playCards(roomCodeRef.current, playerIdRef.current, cardsToPlay);
-        if (response.success) {
-            console.log("Cards played successfully:", response.message);
-            return { success: true };
-        } else {
-            setError(response.error || "Failed to play cards.");
-            return { success: false, error: response.error };
-        }
-        } catch (err) {
-        console.error('Error playing cards:', err);
-        setError('Network error or server unavailable.');
-        return { success: false, error: 'Network error or server unavailable.' };
-        } finally {
-            setIsFetchingGameState(false);
-        }
-    }, []);
-
-    const passTurn = useCallback(async () => {
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-        if (!roomCodeRef.current || !playerIdRef.current || !gameStateRef.current) {
-            setError('Not in a game or missing player/game info.');
-            return { success: false, error: 'Not in a game or missing player/game info.' };
-        }
-        const response = await api.passTurn(roomCodeRef.current, playerIdRef.current);
-        if (response.success) {
-            console.log("Turn passed successfully:", response.message);
-            return { success: true };
-        } else {
-            setError(response.error || "Failed to pass turn.");
-            return { success: false, error: response.error };
-        }
-        } catch (err) {
-        console.error('Error passing turn:', err);
-        setError('Network error or server unavailable.');
-        return { success: false, error: 'Network error or server unavailable.' };
-        } finally {
-            setIsFetchingGameState(false);
-        }
-    }, []);
-
-    const submitInterruptBid = useCallback(async (cardsToBid) => {
-        setIsFetchingGameState(true);
-        setError(null);
-        try {
-            if (!roomCodeRef.current || !playerIdRef.current) {
-                setError('Cannot submit bid: roomCode or playerId missing.');
-                return { success: false, error: 'Cannot submit bid: roomCode or playerId missing.' };
-            }
-
-            const response = await api.submitInterruptBid(roomCodeRef.current, playerIdRef.current, cardsToBid);
-            
-            if (response.success) {
-                console.log("Interrupt bid submitted successfully.");
-                return { success: true };
-            } else {
-                setError(response.error || "Failed to submit interrupt bid.");
-                return { success: false, error: response.error };
-            }
-        } catch (err) {
-            console.error('Error submitting interrupt bid:', err);
-            setError('Network error or server unavailable.');
-            return { success: false, error: 'Network error or server unavailable.' };
-        } finally {
-            setIsFetchingGameState(false);
-        }         
-    }, []);
-
-        useEffect(() => {
-        if (!socket.connected) {
-            console.log("Attempting to connect Socket.IO...");
-            socket.connect();
-        }
-
-        const onConnect = () => {
-            setIsConnected(true);
-            setError(null);
-            console.log('Socket connected:', socket.id);
-            if (playerIdRef.current && roomCodeRef.current) {
-                console.log(`Attempting to re-join WebSocket room ${roomCodeRef.current} for player ${playerIdRef.current}`);
-                socket.emit('join_game_room_socket', { 
-                    room_code: roomCodeRef.current, 
-                    player_id: playerIdRef.current  // Always send player_id
-                });
-            } else {
-                getActiveRooms();
-            }
+        const onConnect = () => setIsConnected(true);
+        const onDisconnect = () => setIsConnected(false);
+        const onGameState = (state) => {
+            if (state.room_code === roomCodeRef.current) setGameState(state);
         };
-
-        const onDisconnect = () => {
-            setIsConnected(false);
-            console.log('Socket disconnected.');
-        };
-
-        const onStatus = (data) => {
-            console.log('Server Status:', data.msg);
-        };
-
-        const handleGameStateUpdateEvent = (data) => {
-            updateGameState(data);
-        };
-
-        const onRoomUpdate = (data) => {
-            console.log('Received room_update:', data);
-            if (data.success && data.rooms) {
-                setLobbyRooms(data.rooms);
-            } else {
-                console.warn("Received invalid room_update data:", data);
-            }
-        };
-
-        const onReceiveChatMessage = (data) => {
-            console.log('Received chat message:', data);
-            setChatHistory(prev => {
-                const newHistory = [...prev, {
-                    sender: data.sender,
-                    senderId: data.senderId,
-                    message: data.message,
-                    timestamp: data.timestamp,
-                    senderProfile: data.senderProfile
-                }];
-                console.log('Updated chatHistory:', newHistory);
-                return newHistory;
-            });
-        };
-
+        const onRooms = (data) => setLobbyRooms(data.rooms);
+        const onChat = (message) => setChatHistory((history) => [...history, message]);
         const onRoomDeleted = (data) => {
-            console.log('Received room_deleted:', data);
-            if (data.room_code === roomCodeRef.current) {
-                alert(`Room ${data.room_code} has been deleted: ${data.message}`);
-                resetGameContextState();
-                navigate('/');
-            }
+            if (data.room_code !== roomCodeRef.current) return;
+            exitRoom();
+            showNotice(data.message);
+            navigate('/');
         };
 
         socket.on('connect', onConnect);
         socket.on('disconnect', onDisconnect);
-        socket.on('status', onStatus);
-        socket.on('game_state_update', handleGameStateUpdateEvent);
-        socket.on('room_update', onRoomUpdate);
-        socket.on('receive_chat_message', onReceiveChatMessage);
+        socket.on('game_state_update', onGameState);
+        socket.on('room_update', onRooms);
+        socket.on('receive_chat_message', onChat);
         socket.on('room_deleted', onRoomDeleted);
+        socket.connect();
 
         return () => {
             socket.off('connect', onConnect);
             socket.off('disconnect', onDisconnect);
-            socket.off('status', onStatus);
-            socket.off('game_state_update', handleGameStateUpdateEvent);
-            socket.off('room_update', onRoomUpdate);
-            socket.off('receive_chat_message', onReceiveChatMessage);
+            socket.off('game_state_update', onGameState);
+            socket.off('room_update', onRooms);
+            socket.off('receive_chat_message', onChat);
             socket.off('room_deleted', onRoomDeleted);
-            if (socket.connected && roomCodeRef.current && playerIdRef.current) {
-                socket.emit('leave_game_room_socket', { room_code: roomCodeRef.current, player_id: playerIdRef.current });
-            }
+            socket.disconnect();
+            setIsConnected(false);
         };
-    }, [navigate, resetGameContextState, updateGameState, getActiveRooms, fetchGameState]);
+    }, [playerId, exitRoom, navigate, showNotice]);
 
-    const isLoadingGame = useMemo(() => {
-        return isFetchingGameState || (!!roomCode && !!playerId && !gameState);
-    }, [isFetchingGameState, roomCode, playerId, gameState]);
+    // If the server restarted, the room is gone. Find out as soon as we are back online.
+    const fetchGameState = useCallback(async () => {
+        const code = roomCodeRef.current;
+        if (!code) return;
+        const result = await api.getGameState(code);
+        if (code !== roomCodeRef.current) return;
+        if (result.success) {
+            setGameState(result);
+        } else if (result.error === 'Game room not found.' || result.error === 'You are not a player in this game.') {
+            exitRoom();
+            showNotice('That game has ended.');
+        }
+    }, [exitRoom, showNotice]);
+
+    const fetchRooms = useCallback(async () => {
+        const result = await api.getRooms();
+        if (result.success) setLobbyRooms(result.rooms);
+    }, []);
+
+    useEffect(() => {
+        if (isConnected) {
+            fetchGameState();
+            fetchRooms();
+        }
+    }, [isConnected, fetchGameState, fetchRooms]);
+
+    const actions = useMemo(() => {
+        const run = async (call) => {
+            setIsBusy(true);
+            const result = await call();
+            setIsBusy(false);
+            return result;
+        };
+
+        const enter = (call) => run(async () => {
+            const result = await call();
+            if (result.success) {
+                if (result.room_code !== roomCodeRef.current) setChatHistory([]);
+                enterRoom(result.room_code, result.game_state);
+                socket.emit('join_game_room_socket', { room_code: result.room_code });
+                navigate(`/game/${result.game_state.game_type}/${result.room_code}`);
+            }
+            return result;
+        });
+
+        // Moves show the reason when the server turns them down.
+        const move = (call) => run(async () => {
+            const result = await call(roomCodeRef.current);
+            if (!result.success) showNotice(result.error);
+            else if (result.room_code === roomCodeRef.current) setGameState(result.game_state);
+            return result;
+        });
+
+        const quit = (call) => run(async () => {
+            const result = await call(roomCodeRef.current);
+            exitRoom();
+            navigate('/');
+            return result;
+        });
+
+        return {
+            createNewRoom: (gameType, playerName) => enter(() => api.createRoom(gameType, playerName)),
+            joinExistingRoom: (code, playerName) => enter(() => api.joinRoom(code, playerName)),
+            leaveRoom: () => quit(api.leaveRoom),
+            deleteRoom: () => quit(api.deleteRoom),
+            startGame: () => move(api.startGame),
+            playCards: (cards) => move((code) => api.playCards(code, cards)),
+            passTurn: () => move(api.passTurn),
+            submitInterruptBid: (cards) => move((code) => api.submitInterruptBid(code, cards)),
+        };
+    }, [enterRoom, exitRoom, navigate, showNotice]);
 
     const value = useMemo(() => ({
         socket,
-        roomCode,
         playerId,
-        playerName,
-        setPlayerInfo,
-        isHost, setIsHost,
-        isConnected,
+        roomCode,
         gameState,
-        isLoadingGame,
-        isLoadingRooms: isFetchingRooms,
-        error,
-        chatHistory,
-        setChatHistory,
-        getActiveRooms,
-        setError,
-        setGameState,
-        createNewRoom,
-        joinExistingRoom,
         lobbyRooms,
-        leaveRoom,
-        deleteRoom,
-        startGame,
-        playCards,
-        passTurn,
-        fetchGameState,
-        submitInterruptBid,
-        lastPlayedCards: gameState?.last_played_cards || [],
-        gameStatus: gameState?.game_status || "WAITING_FOR_PLAYERS",
-        gameMessage: gameState?.game_message || "",
-        currentPlayRank: gameState?.current_play_rank,
-        currentPlayCount: gameState?.current_play_count,
-        players: gameState?.all_players_data || [],
-        yourHand: gameState?.your_hand || [],
-        pile: gameState?.pile || [],
-        currentTurnPlayerId: gameState?.current_turn_player_id,
-        isMyTurn: gameState?.current_turn_player_id === playerId,
-        isGameOver: gameState?.is_game_over || false,
-        rankings: gameState?.rankings || {},
-        gameStarted: gameState?.game_started || false,
-        minPlayers: gameState?.MIN_PLAYERS || 2,
-        maxPlayers: gameState?.MAX_PLAYERS || 10,
-        interruptActive: gameState?.interrupt_active || false,
-        interruptType: gameState?.interrupt_type || null,
-        interruptInitiatorPlayerId: gameState?.interrupt_initiator_player_id || null,
-        interruptRank: gameState?.interrupt_rank || null,
-        interruptBids: gameState?.interrupt_bids || [],
-    }), [
-        socket,
-        roomCode, playerId, playerName, isHost, isConnected, gameState, error, lobbyRooms,
-        createNewRoom, joinExistingRoom, leaveRoom, deleteRoom, getActiveRooms,
-        startGame, playCards, passTurn, fetchGameState, setError, setGameState, submitInterruptBid, isLoadingGame, isFetchingRooms,
-        setPlayerInfo, setChatHistory, chatHistory
-    ]);
+        chatHistory,
+        isConnected,
+        isBusy,
+        notice,
+        isHost: !!gameState && gameState.host_id === playerId,
+        ...actions,
+    }), [playerId, roomCode, gameState, lobbyRooms, chatHistory, isConnected, isBusy, notice, actions]);
 
     return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 };

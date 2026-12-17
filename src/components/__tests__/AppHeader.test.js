@@ -6,57 +6,50 @@ import { AuthProvider } from '../../contexts/AuthContext';
 import { GameProvider } from '../../contexts/GameContext';
 import { NotificationsProvider } from '../../contexts/NotificationsContext';
 
-const TestWrapper = ({ children }) => (
-  <BrowserRouter>
-    <AuthProvider>
-      <GameProvider>
-        <NotificationsProvider>
-          {children}
-        </NotificationsProvider>
-      </GameProvider>
-    </AuthProvider>
-  </BrowserRouter>
-);
+jest.mock('socket.io-client', () => () => ({ on() {}, off() {}, emit() {}, connect() {}, disconnect() {} }));
 
-describe('AppHeader', () => {
-  test('renders app header with logo', () => {
-    render(
-      <TestWrapper>
-        <AppHeader />
-      </TestWrapper>
-    );
-    
-    expect(screen.getByText("Greg's Games")).toBeInTheDocument();
-  });
+const USER = { username: 'Greg', user_type: 'registered', games_played: 12, games_won: 3, win_rate: 25 };
 
-  test('shows sign in button when not authenticated', () => {
-    render(
-      <TestWrapper>
-        <AppHeader />
-      </TestWrapper>
-    );
-    
-    expect(screen.getByText('Sign In')).toBeInTheDocument();
-  });
+const renderHeader = async (user) => {
+  const session = { success: true, player_id: 'p1', room_code: null, user };
+  global.fetch = jest.fn(async () => ({ json: async () => session }));
+  render(
+    <BrowserRouter>
+      <AuthProvider>
+        <GameProvider>
+          <NotificationsProvider>
+            <AppHeader />
+          </NotificationsProvider>
+        </GameProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+  await screen.findByText("Greg's Games");
+};
 
-  test('mobile menu button toggles menu', () => {
-    render(
-      <TestWrapper>
-        <AppHeader />
-      </TestWrapper>
-    );
-    
-    // Mock mobile viewport
-    Object.defineProperty(window, 'innerWidth', {
-      writable: true,
-      configurable: true,
-      value: 500,
-    });
-    
-    const menuButton = screen.getByRole('button', { name: /menu/i });
-    fireEvent.click(menuButton);
-    
-    // Check if menu is opened (you might need to adjust this based on your implementation)
-    expect(document.body).toHaveClass('mobile-menu-open');
-  });
+beforeAll(() => {
+  // jsdom has no dialog support
+  HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
+  HTMLDialogElement.prototype.close = function close() { this.open = false; };
+});
+
+test('guests see Sign In, which opens the form', async () => {
+  await renderHeader(null);
+  fireEvent.click(screen.getByText('Sign In'));
+  expect(screen.getByLabelText('Email or username')).toBeInTheDocument();
+});
+
+test('signed-in players see their name and level', async () => {
+  await renderHeader(USER);
+  expect(screen.getByText('Greg')).toBeInTheDocument();
+  expect(screen.getByText('Level 3')).toBeInTheDocument();
+  expect(screen.queryByText('Sign In')).not.toBeInTheDocument();
+});
+
+test('mobile menu button toggles menu', async () => {
+  await renderHeader(null);
+  fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+  expect(document.body).toHaveClass('mobile-menu-open');
+  fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
+  expect(document.body).not.toHaveClass('mobile-menu-open');
 });

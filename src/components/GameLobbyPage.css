@@ -1,224 +1,75 @@
-.game-lobby-page-container {
+.lobby {
+  width: min(980px, 100% - 2rem);
+  margin: 0 auto;
+  padding: 3rem 0 5rem;
   display: flex;
   flex-direction: column;
+  gap: 3rem;
+}
+
+.lobby h2 {
+  margin-bottom: 1rem;
+}
+
+.lobby-main {
+  display: flex;
   align-items: center;
-  padding: var(--spacing-lg);
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  min-height: 100vh;
-  box-sizing: border-box;
-}
-
-.game-lobby-page-container h2 {
-  color: var(--color-deep-red);
-  margin-bottom: var(--spacing-lg);
-  font-size: 2.5em;
-  text-shadow: 1px 1px 2px var(--shadow-black);
-}
-
-.tabs-container {
-  display: flex;
-  margin-bottom: var(--spacing-md);
-  border-bottom: 2px solid var(--border-default);
-  width: 100%;
-  max-width: 400px;
-}
-
-.tab-button {
-  flex: 1;
-  padding: var(--spacing-sm) var(--spacing-md);
-  border: none;
-  background-color: var(--bg-input);
-  color: var(--text-primary);
-  font-size: 1.1em;
-  cursor: pointer;
-  transition: background-color 0.3s ease, color 0.3s ease;
-  border-radius: var(--border-radius-default) var(--border-radius-default) 0 0;
-  margin: 0 var(--spacing-xs);
-}
-
-.tab-button:hover:not(.active) {
-  background-color: color-mix(in srgb, var(--bg-input) 80%, black);
-}
-
-.tab-button.active {
-  background-color: var(--action-primary);
-  color: var(--color-white);
-  font-weight: bold;
-  border-bottom: 2px solid var(--action-primary);
-  padding-bottom: calc(var(--spacing-sm) + 2px);
-}
-
-.tab-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  background-color: var(--action-disabled);
-  color: var(--text-disabled);
-}
-
-.tab-content {
-  background-color: var(--bg-lobby-card);
-  padding: var(--spacing-lg);
-  border-radius: var(--border-radius-default);
-  box-shadow: 0 4px 8px var(--shadow-black);
-  width: 100%;
-  max-width: 400px;
-  text-align: center;
-}
-
-.tab-content h2 {
-  color: var(--text-primary);
-  margin-bottom: var(--spacing-md);
-  font-size: 1.5em;
-}
-
-.form-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-}
-
-.form-group {
-  text-align: left;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 5px;
-  color: #bbb;
-}
-
-.form-group input,
-.form-group select {
-  width: calc(100% - 20px);
-  padding: 10px;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background-color: #444;
-  color: #f8f8f2;
-  font-size: 1em;
-}
-
-.form-group input:focus,
-.form-group select:focus {
-  outline: none;
-  border-color: var(--action-primary);
-  box-shadow: 0 0 0 2px
-    color-mix(in srgb, var(--action-primary) 30%, transparent);
-}
-
-button[type="submit"] {
-  background-color: var(--status-success);
-  color: var(--color-white);
-  padding: var(--spacing-sm) var(--spacing-lg);
-  border: none;
-  border-radius: var(--border-radius-default);
-  cursor: pointer;
-  font-size: 1.1em;
-  transition: background-color 0.3s ease;
-  margin-top: var(--spacing-md);
-}
-
-button[type="submit"]:hover:not(:disabled) {
-  background-color: var(--action-accent-dark);
-}
-
-button[type="submit"]:disabled {
-  background-color: var(--action-disabled);
-  cursor: not-allowed;
-}
-
-.divider {
-  width: 80%;
-  border: 0;
-  height: 1px;
-  background-image: linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0),
-    var(--border-default),
-    rgba(0, 0, 0, 0)
-  );
-  margin: var(--spacing-lg) 0;
-}
-
-.lobbies-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--spacing-md);
-  width: 100%;
-  max-width: 1200px;
-  margin-top: var(--spacing-md);
-}
-
-.lobby-card {
-  background-color: var(--bg-lobby-card);
-  border-radius: var(--border-radius-default);
-  padding: var(--spacing-md);
-  box-shadow: 0 2px 5px var(--shadow-black);
-  display: flex;
-  flex-direction: column;
   justify-content: space-between;
-  text-align: center;
-  border: 1px solid var(--border-light);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  gap: 2rem;
 }
 
-.lobby-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 6px 12px var(--shadow-black);
+.lobby-form {
+  flex: 1;
+  max-width: 460px;
 }
 
-.lobby-card h4 {
-  margin-top: 0;
-  color: var(--action-primary);
-  font-size: 1.5em;
-  margin-bottom: var(--spacing-sm);
+.lobby-form h1 {
+  margin-bottom: 1.2rem;
+  font-size: 2.6rem;
+  font-weight: 900;
 }
 
-.lobby-card p {
-  margin: var(--spacing-xs) 0;
-  color: var(--text-primary);
+.lobby-form form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-top: 1.3rem;
 }
 
-.lobby-status {
-  font-weight: bold;
-  padding: 5px 10px;
-  border-radius: var(--border-radius-default);
-  display: inline-block;
-  margin-top: var(--spacing-sm);
-  color: var(--color-white);
+.tabs {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
 }
 
-.lobby-status.waiting {
-  background-color: var(--status-success);
-}
-.lobby-status.in-progress {
-  background-color: var(--status-warning);
-  color: var(--text-on-light);
-}
-.lobby-status.finished {
-  background-color: var(--status-info);
-}
-
-.join-lobby-list-button {
-  background-color: var(--color-vibrant-green);
-  color: var(--color-white);
-  padding: var(--spacing-sm) var(--spacing-md);
-  border: none;
-  border-radius: var(--border-radius-default);
-  font-size: 1em;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-  margin-top: var(--spacing-md);
-  width: 100%;
+.tabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
 }
 
-.join-lobby-list-button:hover {
-  background-color: var(--action-accent-dark);
+.tabs button[aria-selected="true"] {
+  background: var(--purple);
+  color: #fff;
 }
 
-.join-lobby-list-button:disabled {
-  background-color: var(--action-disabled);
-  cursor: not-allowed;
+@media (max-width: 800px) {
+  .lobby {
+    padding-top: 1.5rem;
+  }
+
+  .lobby-main > .card-fan {
+    display: none;
+  }
+
+  .lobby-form {
+    max-width: none;
+  }
 }

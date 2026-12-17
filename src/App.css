@@ -1,145 +1,208 @@
-@import url("https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Montserrat:wght@700&display=swap");
-
-:root {
-  /* Base Colors - Your Core Palette */
-  --color-dark-blue-gray: #2c3e50;
-  --color-vibrant-green: #2ecc71;
-  --color-gold-yellow: #f1c40f;
-  --color-deep-red: #e74c3c;
-  --color-light-gray: #ecf0f1;
-  --color-muted-gray: #bdc3c7;
-  --color-dark-text: #34495e;
-  --color-white: #ffffff;
-  --color-off-white: #fdfdfd;
-
-  /* Global Backgrounds */
-  --bg-page: var(--color-dark-blue-gray);
-  --bg-card: #34495e;
-  --bg-lobby-card: #465a71;
-  --bg-input: #44586c;
-  --bg-game-board: var(--color-off-white);
-  --bg-error-overlay: rgba(231, 76, 60, 0.2);
-
-  --suit-black: #222222;
-  --suit-red: #d00000;
-
-  /* Text Colors */
-  --text-primary: var(--color-light-gray);
-  --text-secondary: var(--color-muted-gray);
-  --text-on-light: var(--color-dark-text);
-  --text-disabled: #bdc3c7;
-
-  /* Border Colors */
-  --border-default: #3d516d;
-  --border-accent: #b0c4de;
-  --border-light: #dbe4ee;
-
-  /* Action/State Colors */
-  --action-primary: #3498db; /* General interactive element color (e.g., buttons) */
-  --action-hover: #2980b9; /* Darker shade for hover state */
-  --action-accent: var(
-    --color-vibrant-green
-  ); /* Secondary action color (e.g., success buttons) */
-  --action-accent-dark: #27ae60; /* Darker shade of accent */
-  --action-disabled: #95a5a6; /* For disabled buttons/elements */
-  --status-success: #28a745; /* e.g., Room status: Waiting */
-  --status-warning: #ffc107; /* e.g., Room status: In Progress */
-  --status-info: #6c757d; /* e.g., Room status: Finished / Default neutral */
-  --status-error: var(--color-deep-red); /* For error messages */
-
-  /* Shadows */
-  --shadow-black: rgba(0, 0, 0, 0.1);
-  --shadow-green: rgba(46, 204, 113, 0.5);
-  --shadow-gold: rgba(241, 196, 15, 0.5);
-
-  /* Layout / Dimensions */
-  --header-height-desktop: 80px;
-  --header-height-mobile-fixed: 0;
-  --header-height: 90px;
-  --border-radius-default: 8px;
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
-  --spacing-xxl: 48px;
-  --spacing-xxxl: 64px;
-
-  --breakpoint-sm: 576px; /* Small phones */
-  --breakpoint-md: 768px; /* Tablets (portrait) */
-  --breakpoint-lg: 1024px; /* Tablets (landscape), small laptops */
-  --breakpoint-xl: 1200px; /* Desktops */
-  --breakpoint-xxl: 1440px; /* Large desktops */
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  font-family: "Inter", sans-serif;
-  overflow-x: hidden;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-}
-
-#root {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: "Montserrat", sans-serif;
-  font-weight: 700;
-}
-
+/* ---------- Layout ---------- */
 .app-container {
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  flex-grow: 1;
-  min-height: 100vh;
-  padding-top: 0;
-  box-sizing: border-box;
+  background:
+    radial-gradient(60rem 36rem at 85% -10%, rgba(121, 80, 229, 0.45), transparent 70%),
+    radial-gradient(50rem 34rem at -10% 30%, rgba(38, 103, 196, 0.28), transparent 70%),
+    var(--bg-page);
+}
+
+/* The board fills the window; nothing scrolls behind it. */
+.app-container--game {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .app-main-content {
-  flex-grow: 1;
-  padding: var(--spacing-lg);
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100vw;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.game-board-title,
-.app-title {
-  font-family: "Montserrat", sans-serif;
+/* ---------- Buttons ---------- */
+.btn {
+  --face: var(--purple);
+  --shine: var(--purple-light);
+  --edge: var(--purple-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--shine) -60%, var(--face) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 var(--edge), 0 4px 12px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  text-decoration: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: scale(1.04);
+  filter: brightness(1.08);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  filter: grayscale(0.8) brightness(0.65);
+}
+
+.btn--play {
+  --face: var(--green);
+  --shine: var(--green-light);
+  --edge: var(--green-dark);
+}
+
+.btn--danger {
+  --face: var(--red);
+  --shine: #ff9aa9;
+  --edge: var(--red-dark);
+}
+
+.btn--ghost {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.btn--large {
+  min-height: 56px;
+  padding: 0 2.5rem;
+  font-size: 1.25rem;
+}
+
+.btn--small {
+  min-height: 36px;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+}
+
+/* ---------- Panels and fields ---------- */
+.panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%), var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
   font-weight: 700;
-  color: var(--color-dark-text);
-  font-size: 2.2em;
-  text-align: center;
-  margin: 0;
+  color: var(--text-secondary);
 }
 
-.app {
-  text-align: center;
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 600;
 }
 
-/* --- Mobile Styles (@media query) --- */
-@media (max-width: 768px) {
-  .app-container {
-    padding-top: var(--header-height-mobile-fixed);
-    min-height: unset;
-  }
+.input::placeholder {
+  color: #8a84b3;
+}
 
-  .app-main-content {
-    padding: var(--spacing-md);
+.input--code {
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-weight: 800;
+}
+
+.input--code::placeholder {
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 600;
+}
+
+.form-error {
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
+  background: rgba(233, 69, 96, 0.2);
+  border: 1px solid var(--red);
+  font-weight: 700;
+}
+
+.tag {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.tag--live {
+  background: rgba(108, 185, 40, 0.25);
+  color: var(--green-light);
+}
+
+.avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: hsl(var(--hue, 255) 60% 48%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* ---------- Messages ---------- */
+.toasts {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--header-height) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 0.7rem 1.3rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #1b1833;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: toast-in 0.2s ease-out;
+}
+
+.toast--warning {
+  background: var(--yellow);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
   }
 }

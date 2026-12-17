@@ -4,15 +4,15 @@
   justify-content: center;
   align-items: center;
   width: 100%;
-  padding: 10px var(--spacing-lg);
+  padding: 10px 24px;
   margin-top: auto;
   margin-bottom: 10px;
   height: 250px;
   box-sizing: border-box;
   z-index: 100;
   overflow: hidden;
-  background-color: var(--bg-card);
-  border-radius: var(--border-radius-default);
+  background-color: var(--bg-panel);
+  border-radius: var(--radius);
 }
 
 .hand-cards-wrapper {
@@ -70,9 +70,9 @@
 }
 
 .player-hand-container .card-wrapper.selected .card {
-  border: 3px solid var(--action-primary);
+  border: 3px solid var(--purple);
   box-shadow: 0 0 15px
-    color-mix(in srgb, var(--action-primary) 70%, transparent);
+    color-mix(in srgb, var(--purple) 70%, transparent);
   transform: translateY(-30px);
   z-index: 15;
 }
@@ -81,7 +81,7 @@
   background-color: rgba(0, 0, 0, 0.6);
   border: none;
   border-radius: 50%;
-  color: var(--color-white);
+  color: var(--text-primary);
   font-size: 1.2em;
   width: 40px;
   height: 40px;
@@ -107,11 +107,11 @@
 }
 
 .scroll-arrow.left-arrow {
-  left: var(--spacing-sm);
+  left: 8px;
 }
 
 .scroll-arrow.right-arrow {
-  right: var(--spacing-sm);
+  right: 8px;
 }
 
 /* --- Media Query for Mobile Overrides --- */
@@ -121,9 +121,9 @@
     justify-content: center;
     align-items: center;
     width: 100%; /* Change from 38% to full width */
-    padding: var(--spacing-sm) var(--spacing-md);
+    padding: 8px 16px;
     height: 160px;
-    margin-bottom: var(--spacing-sm);
+    margin-bottom: 8px;
   }
 
   .hand-cards-wrapper {
@@ -147,9 +147,9 @@
   }
 
   .player-hand-container .card-wrapper.selected .card {
-    border: 3px solid var(--action-primary);
+    border: 3px solid var(--purple);
     box-shadow: 0 0 10px
-      color-mix(in srgb, var(--action-primary) 70%, transparent);
+      color-mix(in srgb, var(--purple) 70%, transparent);
     transform: translateY(-15px);
   }
 

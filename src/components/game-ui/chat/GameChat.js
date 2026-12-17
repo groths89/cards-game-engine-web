@@ -7,20 +7,18 @@ import {
     faVolumeUp,
     faVolumeMute,
     faComments,
-    faTimes,
-    faTrophy
+    faTimes
 } from '@fortawesome/free-solid-svg-icons';
 import './GameChat.css';
 import VoiceChatOverlay from '../voice/VoiceChatOverlay.js';
-import { useAuth } from '../../../contexts/AuthContext';
 
 const GameChat = ({ 
     socket, 
     roomCode, 
+    playerId,
     chatHistory, 
     isVisible,
-    onToggle,
-    isMobile 
+    onToggle
 }) => {
     const [message, setMessage] = useState('');
     const [isTyping, setIsTyping] = useState(false);
@@ -29,7 +27,6 @@ const GameChat = ({
     const [isMuted, setIsMuted] = useState(false);
     const [isDeafened, setIsDeafened] = useState(false);
     const [voiceUsers, setVoiceUsers] = useState([]);
-    const { user } = useAuth(); 
     
     const messagesEndRef = useRef(null);
     const typingTimeoutRef = useRef(null);
@@ -42,28 +39,26 @@ const GameChat = ({
     const speakingTimeoutRef = useRef(null);
     const isSpeakingStateRef = useRef(false);
 
+    const [readCount, setReadCount] = useState(0);
+    const unreadCount = Math.max(0, chatHistory.length - readCount);
+
     useEffect(() => {
-        scrollToBottom();
-    }, [chatHistory]);
+        if (isVisible) {
+            setReadCount(chatHistory.length);
+            messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [chatHistory, isVisible]);
 
     useEffect(() => {
         if (socket) {
             socket.on('typing_indicator', handleTypingIndicator);
             
-            // Add debug listener for chat messages
-            const debugChatListener = (data) => {
-                console.log('GameChat: Received chat message directly:', data);
-            };
-            socket.on('receive_chat_message', debugChatListener);
-
             socket.on('voice_users_update', (users) => {
-                console.log('GameChat: Received voice users update from backend:', users);
                 setVoiceUsers(users);
             });
             
             return () => {
                 socket.off('typing_indicator', handleTypingIndicator);
-                socket.off('receive_chat_message', debugChatListener);
                 socket.off('voice_users_update');
 
                 if (audioContextRef.current) {
@@ -77,10 +72,6 @@ const GameChat = ({
             };
         }
     }, [socket, roomCode]);
-
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
 
     const handleTypingIndicator = (data) => {
         if (data.is_typing) {
@@ -124,8 +115,6 @@ const GameChat = ({
                 room_code: roomCode,
                 is_typing: false
             });
-        } else {
-            console.log('GameChat: Cannot send message. Socket:', !!socket, 'RoomCode:', roomCode, 'Message:', message.trim());
         }
     };
 
@@ -168,7 +157,7 @@ const GameChat = ({
                 if (!speakingTimeoutRef.current) {
                     speakingTimeoutRef.current = setTimeout(() => {
                         isSpeakingStateRef.current = true;
-                        socket?.emit('user_speaking', { room_code: roomCode, player_id: user?.userId, is_speaking: true });
+                        socket?.emit('user_speaking', { room_code: roomCode, is_speaking: true });
                         speakingTimeoutRef.current = null;
                     }, speakingDebounceMs);
                 }
@@ -176,7 +165,7 @@ const GameChat = ({
                 if (!speakingTimeoutRef.current) {
                     speakingTimeoutRef.current = setTimeout(() => {
                         isSpeakingStateRef.current = false;
-                        socket?.emit('user_speaking', { room_code: roomCode, player_id: user?.userId, is_speaking: false });
+                        socket?.emit('user_speaking', { room_code: roomCode, is_speaking: false });
                         speakingTimeoutRef.current = null;
                     }, silenceDebounceMs);
                 }
@@ -199,22 +188,12 @@ const GameChat = ({
     };
 
     const initVoiceChat = async () => {
-        if (!user || typeof user.userId === 'undefined' || typeof user.username === 'undefined') {
-            console.error("User data missing or incomplete for voice chat. User object:", user);
-            alert("Authentication required for voice chat. Please log in.");
-            return; // Exit if user data isn't complete
-        }
-
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             localStreamRef.current = stream;
             setIsVoiceChatEnabled(true); 
 
-            socket?.emit('join_voice_chat', {
-                room_code: roomCode,
-                player_id: user.userId,   // Now we are sure user.userId exists
-                user_name: user.username // Now we are sure user.username exists
-            });
+            socket?.emit('join_voice_chat', { room_code: roomCode });
 
             processAudioStream();
         } catch (error) {
@@ -241,7 +220,7 @@ const GameChat = ({
             }
 
             if (isSpeakingStateRef.current) {
-                socket?.emit('user_speaking', { room_code: roomCode, player_id: user?.userId, is_speaking: false });
+                socket?.emit('user_speaking', { room_code: roomCode, is_speaking: false });
                 isSpeakingStateRef.current = false;
             }
         }
@@ -279,7 +258,7 @@ const GameChat = ({
         <>
             <VoiceChatOverlay
                 voiceUsers={voiceUsers}
-                currentUserId={socket?.id}
+                currentUserId={playerId}
                 socket={socket}
                 roomCode={roomCode}
                 isDeafened={isDeafened}
@@ -287,28 +266,17 @@ const GameChat = ({
             
             {!isVisible ? (
                 <button 
-                    className={`chat-toggle-button ${isMobile ? 'mobile' : ''}`}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        setTimeout(() => {
-                            onToggle();
-                        }, 0);
-                    }}
-                    onMouseDown={(e) => {
-                        e.stopPropagation();
-                    }}
-                    onTouchStart={(e) => {
-                        e.stopPropagation();
-                    }}
+                    className="chat-toggle-button"
+                    aria-label="Open chat"
+                    onClick={onToggle}
                 >
                     <FontAwesomeIcon icon={faComments} />
-                    {chatHistory.length > 0 && (
-                        <span className="chat-notification-badge">{chatHistory.length}</span>
+                    {unreadCount > 0 && (
+                        <span className="chat-notification-badge">{unreadCount}</span>
                     )}
                 </button>
             ) : (
-                <div className={`game-chat ${isMobile ? 'mobile' : ''}`}>
+                <div className="game-chat">
                     <div className="chat-header">
                         <div className="chat-title">
                             <FontAwesomeIcon icon={faComments} />
@@ -319,7 +287,8 @@ const GameChat = ({
                                 <button 
                                     className="voice-chat-button"
                                     onClick={initVoiceChat}
-                                    title="Join Voice Chat"
+                                    title="Join voice chat"
+                                    aria-label="Join voice chat"
                                 >
                                     <FontAwesomeIcon icon={faMicrophone} />
                                 </button>
@@ -350,11 +319,8 @@ const GameChat = ({
                             )}
                             <button 
                                 className="chat-close-button" 
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    e.preventDefault();
-                                    onToggle();
-                                }}
+                                aria-label="Close chat"
+                                onClick={onToggle}
                             >
                                 <FontAwesomeIcon icon={faTimes} />
                             </button>
@@ -366,12 +332,6 @@ const GameChat = ({
                             <div key={index} className="chat-message">
                                 <div className="message-header">
                                     <span className="message-sender">{msg.sender}</span>
-                                    {msg.senderProfile?.gamesWon > 0 && (
-                                        <span className="sender-wins">
-                                            <FontAwesomeIcon icon={faTrophy} />
-                                            {msg.senderProfile.gamesWon}
-                                        </span>
-                                    )}
                                     <span className="message-time">
                                         {msg.timestamp ? formatTime(msg.timestamp) : ''}
                                     </span>
@@ -393,13 +353,15 @@ const GameChat = ({
                             type="text"
                             value={message}
                             onChange={handleInputChange}
-                            placeholder="Type a message..."
+                            placeholder="Type a message"
+                            aria-label="Message"
                             className="chat-input"
                             maxLength={200}
                         />
                         <button 
                             type="submit" 
                             className="chat-send-button"
+                            aria-label="Send"
                             disabled={!message.trim()}
                         >
                             <FontAwesomeIcon icon={faPaperPlane} />

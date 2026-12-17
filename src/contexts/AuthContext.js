@@ -1,9 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Amplify } from 'aws-amplify';
-import { getCurrentUser, signIn, signOut, signUp, fetchAuthSession } from 'aws-amplify/auth';
-import { Hub } from 'aws-amplify/utils';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import api from '../api';
 
 const AuthContext = createContext(null);
+const RETRY_MS = 3000;
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
@@ -13,176 +12,49 @@ export const useAuth = () => {
     return context;
 };
 
+// Everybody gets a session, signed in or not. `playerId` identifies the visitor either way;
+// `user` is only set for registered accounts.
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [userProfile, setUserProfile] = useState(null);
-    const [idToken, setIdToken] = useState(null);
+    const [session, setSession] = useState(null);
+    const [firstTryDone, setFirstTryDone] = useState(false);
 
-    const fetchUserProfile = useCallback(async (userId, token) => {
-        if (!userId || !token) {
-            setUserProfile(null);
-            return { success: false, error: "Missing user ID or token." };
-        }
-        try {
-            const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
-
-            const response = await fetch(`${API_BASE_URL}/user_profile?player_id=${userId}`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                if (data.success && data.profile) {
-                    setUserProfile(data.profile);
-                    return { success: true, profile: data.profile };
-                } else {
-                    setUserProfile(null);
-                    return { success: false, error: data.error || 'Backend profile fetch failed.' };
-                }
-            } else {
-                const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-                setUserProfile(null);
-                return { success: false, error: errorData.error };
-            }
-        } catch (error) {
-            setUserProfile(null);
-            return { success: false, error: error.message };
-        }
+    const refreshSession = useCallback(async () => {
+        const result = await api.getSession();
+        if (result.success) setSession(result);
+        setFirstTryDone(true);
+        return result.success;
     }, []);
 
-    const refreshUserAndToken = useCallback(async () => {
-        try {
-            setLoading(true);
-            const cognitoUser = await getCurrentUser();
-            const session = await fetchAuthSession();
-
-            const extractedUser = {
-                userId: cognitoUser.userId,
-                username: cognitoUser.username,
-                email: cognitoUser.signInDetails?.loginId || cognitoUser.attributes?.email,
-            };
-            setUser(extractedUser);
-            setIdToken(session.tokens?.idToken?.toString());
-
-            if (extractedUser.userId && session.tokens?.idToken?.toString()) {
-                await fetchUserProfile(extractedUser.userId, session.tokens.idToken.toString());
-            } else {
-                setUserProfile(null);
-            }
-
-        } catch (error) {
-            setUser(null);
-            setIdToken(null);
-            setUserProfile(null);
-        } finally {
-            setLoading(false);
-        }
-    }, [fetchUserProfile]);
-
+    // Keep trying until the server answers, for example while it restarts.
     useEffect(() => {
-        refreshUserAndToken();
+        let timer;
+        let stopped = false;
+        const attempt = async () => {
+            const ok = await refreshSession();
+            if (!ok && !stopped) timer = setTimeout(attempt, RETRY_MS);
+        };
+        attempt();
+        return () => {
+            stopped = true;
+            clearTimeout(timer);
+        };
+    }, [refreshSession]);
 
-        const listener = Hub.listen('auth', async ({ payload: { event } }) => {
-            switch (event) {
-                case 'signedIn':
-                case 'signedUp':
-                case 'autoSignIn':
-                case 'tokenRefresh':
-                case 'signInWithRedirect':
-                case 'autoSignIn_failure':
-                case 'tokenRefresh_failure':
-                case 'signInWithRedirect_failure':
-                    await refreshUserAndToken();
-                    break;
-                case 'signedOut':
-                    setUser(null);
-                    setIdToken(null);
-                    setUserProfile(null);
-                    break;
-                default:
-                    break;
-            }
-        });
+    const value = useMemo(() => {
+        const apply = (result) => {
+            if (result.success) setSession(result);
+            return result;
+        };
+        return {
+            playerId: session?.player_id || null,
+            user: session?.user || null,
+            sessionRoomCode: session?.room_code || null,
+            login: async (login, password) => apply(await api.login(login, password)),
+            register: async (username, email, password) => apply(await api.register(username, email, password)),
+            logout: async () => apply(await api.logout()),
+            refreshSession,
+        };
+    }, [session, refreshSession]);
 
-        return () => listener();
-    }, [refreshUserAndToken]);
-
-    const login = async (username, password) => {
-        setLoading(true);
-        try {
-            const result = await signIn({ username, password });
-            await refreshUserAndToken();
-            return { success: true };
-        } catch (error) {
-            setLoading(false);
-            return { success: false, error: error.message };
-        }
-    };
-
-    const register = async (username, password, email) => {
-        setLoading(true);
-        try {
-            const { user: cognitoUser } = await signUp({
-                username,
-                password,
-                options: { userAttributes: { email } }
-            });
-            setLoading(false);
-            return { success: true };
-        } catch (error) {
-            setLoading(false);
-            return { success: false, error: error.message };
-        }
-    };
-
-    const confirmSignUp = async (username, code) => {
-        setLoading(true);
-        try {
-            await signUp({ username, code });
-            await refreshUserAndToken();
-            return { success: true };
-        } catch (error) {
-            setLoading(false);
-            return { success: false, error: error.message };
-        }
-    };
-
-
-    const logout = async () => {
-        setLoading(true);
-        try {
-            await signOut();
-            setUser(null);
-            setIdToken(null);
-            setUserProfile(null);
-        } catch (error) {
-            console.error('AuthContext: Error signing out:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const value = {
-        user,
-        userProfile,
-        loading,
-        idToken,
-        login,
-        register,
-        confirmSignUp,
-        logout,
-        fetchUserProfile: useCallback((userId) => fetchUserProfile(userId, idToken), [fetchUserProfile, idToken])
-    };
-
-    return (
-        <AuthContext.Provider value={value}>
-            {!loading && children}
-            {/* Optionally, display a global loading indicator here if 'loading' is true */}
-            {/* {loading && <div>Loading authentication...</div>} */}
-        </AuthContext.Provider>
-    );
+    return <AuthContext.Provider value={value}>{firstTryDone && children}</AuthContext.Provider>;
 };

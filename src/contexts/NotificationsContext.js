@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 
 const NotificationsContext = createContext();
 
@@ -11,54 +11,10 @@ export const useNotifications = () => {
 };
 
 export const NotificationsProvider = ({ children }) => {
-  const [friends, setFriends] = useState([
-    {
-      id: 1,
-      name: 'ContinentalGulf322',
-      status: 'online',
-      avatar: null,
-      lastSeen: new Date()
-    },
-    {
-      id: 2,
-      name: 'CardMaster99',
-      status: 'offline',
-      avatar: null,
-      lastSeen: new Date(Date.now() - 3600000) // 1 hour ago
-    }
-  ]);
-
-  const [notifications, setNotifications] = useState([
-    {
-      id: 1,
-      type: 'friend_request',
-      from: 'NewPlayer123',
-      message: 'sent you a friend request',
-      timestamp: new Date(Date.now() - 300000), // 5 minutes ago
-      read: false
-    },
-    {
-      id: 2,
-      type: 'game_invite',
-      from: 'ContinentalGulf322',
-      message: 'invited you to play Asshole',
-      timestamp: new Date(Date.now() - 600000), // 10 minutes ago
-      read: false,
-      gameData: {
-        gameType: 'asshole',
-        roomCode: 'ABC123'
-      }
-    }
-  ]);
-
-  const [friendRequests, setFriendRequests] = useState([
-    {
-      id: 1,
-      from: 'NewPlayer123',
-      timestamp: new Date(Date.now() - 300000),
-      status: 'pending'
-    }
-  ]);
+  // TODO: load these from the server once friends and invites exist there.
+  const [friends, setFriends] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [friendRequests, setFriendRequests] = useState([]);
 
   const unreadCount = notifications.filter(n => !n.read).length + friendRequests.length;
 

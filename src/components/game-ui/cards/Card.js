@@ -167,8 +167,7 @@ const Card = ({rank, suit, isFaceDown = false, isSelected, onClick}) => {
                     <img 
                         src={faceImageUrl} 
                         alt={altText} 
-                        className="card-center-face-image" 
-                        onError="this.onerror=null;this.src='https://placehold.co/60x80/cccccc/000000?text=Error';" // Fallback
+                        className="card-center-face-image"
                     />
                 </div>
             );            

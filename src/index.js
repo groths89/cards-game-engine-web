@@ -1,9 +1,10 @@
 import React from 'react';
 import { BrowserRouter } from "react-router-dom";
 import ReactDOM from 'react-dom/client';
+import '@fontsource-variable/exo-2/wght-italic.css';
+import '@fontsource-variable/nunito';
 import './index.css';
 import App from './App';
-import reportWebVitals from './reportWebVitals';
 import { GameProvider } from './contexts/GameContext';
 import { NotificationsProvider } from './contexts/NotificationsContext';
 import { AuthProvider } from './contexts/AuthContext';
@@ -22,6 +23,3 @@ root.render(
     </BrowserRouter>
   </React.StrictMode>
 );
-
-reportWebVitals();
-

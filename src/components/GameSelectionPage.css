@@ -1,168 +1,157 @@
-.game-selection-page {
-  text-align: center;
-  padding: 20px;
-}
-
-.game-selection-page h2 {
-  font-size: 2.5em;
-  margin-bottom: 40px;
-  color: var(--text-primary);
-}
-
-.game-list {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin-top: 30px;
-}
-
-.game-card {
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-  width: 280px;
-  box-shadow: 0 4px 8px var(--shadow-black);
-  text-align: left;
-  background-color: var(--bg-card);
-  display: flex;
-  flex-direction: column; /* Stack image and details vertically */
-  transition: transform 0.2s ease-in-out; /* Smooth hover effect */
-}
-
-.game-card .game-thumbnail {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 4px 4px 0 0;
-  margin-bottom: 15px;
-}
-
-.game-card .game-item {
-  padding: 20px;
-}
-
-.game-card h3 {
-  margin-top: 0;
-  color: var(--text-primary);
-}
-
-.game-card p {
-  color: var(--text-primary);
-  font-size: 0.9em;
-  margin-bottom: 20px;
-}
-
-.game-card .play-button {
-  display: inline-block;
-  background-color: var(--action-primary);
-  color: var(--text-primary);
-  padding: 10px 15px;
-  border-radius: 5px;
-  text-decoration: none;
-  font-weight: bold;
-}
-
-.game-card .play-button:hover {
-  background-color: var(--action-hover);
-}
-
-.game-card:hover {
-  transform: translateY(-5px); /* Lift card slightly on hover */
-}
-
-.game-thumbnail {
-  width: 100%;
-  height: 180px; /* Fixed height for thumbnails */
-  object-fit: cover; /* Cover the area, cropping if necessary */
-  border-bottom: 1px solid var(--border-default); /* Separator below image */
-}
-
-.game-details {
-  padding: 20px;
-  flex-grow: 1; /* Allows details section to take available space */
+.home {
+  width: min(1180px, 100% - 3rem);
+  margin: 0 auto;
+  padding: 3rem 0 5rem;
   display: flex;
   flex-direction: column;
+  gap: 3.5rem;
 }
 
-.game-details h3 {
-  font-size: 1.5em;
-  margin-top: 0;
-  margin-bottom: 10px;
-  color: var(--text-primary);
+.home section > h2 {
+  margin-bottom: 1.2rem;
+  font-size: 1.7rem;
 }
 
-.game-details p {
-  font-size: 0.95em;
-  line-height: 1.5;
-  color: var(--text-primary);
-  margin-bottom: 20px;
-  flex-grow: 1; /* Allow paragraph to take space if needed */
-}
-
-.game-options,
-.game-actions {
+.hero {
   display: flex;
-  flex-wrap: wrap; /* Allow buttons to wrap */
-  gap: 10px; /* Space between buttons */
-  margin-top: auto; /* Push buttons to the bottom of the card */
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
 }
 
-/* Button Styles */
-.button {
-  background-color: var(--action-primary); /* Primary blue for buttons */
-  color: var(--text-primary);
-  border: none;
-  padding: 10px 15px;
-  border-radius: 5px;
-  cursor: pointer;
-  font-size: 0.9em;
-  font-weight: bold;
-  transition: background-color 0.2s ease;
-  flex-grow: 1; /* Allow buttons to grow to fill space */
-  min-width: 100px; /* Ensure a minimum width for buttons */
+.hero h1 {
+  font-size: clamp(2.6rem, 6vw, 4.6rem);
+  font-weight: 900;
 }
 
-.button:hover:not(:disabled) {
-  background-color: var(--action-hover); /* Darker blue on hover */
+.hero-text > p {
+  max-width: 32rem;
+  margin: 1.2rem 0 2rem;
+  font-size: 1.2rem;
+  color: var(--text-secondary);
 }
 
-.button:disabled {
-  background-color: var(--text-disabled);
-  cursor: not-allowed;
-  opacity: 0.7;
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
 }
 
-/* Specific styles for "Coming Soon" card */
-.game-card.coming-soon {
-  opacity: 0.7; /* Dim the card slightly */
-  pointer-events: none; /* Disable interaction with the card entirely */
+.hero-join {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
-.game-card.coming-soon .button {
-  background-color: var(--status-info); /* Grey out the button */
-  cursor: not-allowed;
+.hero-join .input {
+  width: 10.5rem;
+  border-radius: 999px;
+  text-align: center;
 }
 
-/* Responsive Adjustments */
-@media (max-width: 768px) {
-  .game-list {
-    flex-direction: column; /* Stack cards vertically on smaller screens */
-    align-items: center; /* Center stacked cards */
+.hero > .card-fan {
+  --card-width: clamp(130px, 16vw, 200px);
+  flex: none;
+}
+
+/* ---------- Game tiles ---------- */
+.game-tiles {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1.2rem;
+}
+
+.game-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 300px;
+  padding: 1.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  text-align: left;
+}
+
+.game-tile--asshole {
+  background: radial-gradient(circle at 75% 30%, #2f8f5b, #0e4a3a 70%);
+  transition: transform 0.15s ease;
+}
+
+.game-tile--asshole:hover {
+  transform: translateY(-4px);
+}
+
+.game-tile .card-fan {
+  --card-width: 130px;
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  transition: transform 0.2s ease;
+}
+
+.game-tile:hover .card-fan {
+  transform: scale(1.05) rotate(-2deg);
+}
+
+.game-tile--soon {
+  background: linear-gradient(160deg, #3b2a86, var(--bg-panel));
+}
+
+.game-tile--soon img {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  height: 150px;
+}
+
+.game-tile--soon .tag {
+  position: absolute;
+  top: 1.2rem;
+  left: 1.2rem;
+}
+
+.game-tile-text {
+  position: relative;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.game-tile-text strong {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 2rem;
+}
+
+@media (max-width: 800px) {
+  .home {
+    width: min(100% - 2rem, 560px);
+    padding-top: 2rem;
   }
 
-  .game-card {
-    width: 90%; /* Make cards take more width on smaller screens */
-    max-width: 350px; /* Prevent them from becoming too wide */
-  }
-}
-
-@media (max-width: 480px) {
-  .game-selection-page h2 {
-    font-size: 2em;
+  .hero {
+    flex-direction: column-reverse;
+    text-align: center;
   }
 
-  .button {
-    padding: 10px 12px;
-    font-size: 0.85em;
+  .hero-text > p {
+    margin-inline: auto;
+  }
+
+  .hero-actions {
+    justify-content: center;
+  }
+
+  .game-tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .game-tile .card-fan {
+    --card-width: 100px;
   }
 }

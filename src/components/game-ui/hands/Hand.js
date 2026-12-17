@@ -25,7 +25,7 @@ const Hand = ({cards, onCardClick, selectedCards, isMobile}) => {
                 setShowLeftArrow(false);
                 setShowRightArrow(false);
             }
-        });
+        }, []);
 
         const scrollHand = (direction) => {
             const currentRef = handCardsScrollRef.current;
@@ -35,7 +35,7 @@ const Hand = ({cards, onCardClick, selectedCards, isMobile}) => {
                 const scrollAmount = (currentCardWidth - currentOverlap) * 2;
 
                 currentRef.scrollBy({
-                    left: direction == 'left' ? -scrollAmount : scrollAmount,
+                    left: direction === 'left' ? -scrollAmount : scrollAmount,
                     behavior: 'smooth'
                 });
             }

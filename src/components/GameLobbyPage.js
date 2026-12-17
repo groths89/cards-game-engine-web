@@ -1,183 +1,100 @@
-import React, { useState, useCallback, useEffect } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import React, { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import './GameLobbyPage.css';
-import { useGame } from "../contexts/GameContext";
-import api from "../api";
+import CardFan from './common/CardFan';
+import LiveRooms from './common/LiveRooms';
+import { useAuth } from '../contexts/AuthContext';
+import { useGame } from '../contexts/GameContext';
+
+const GAME_NAMES = { asshole: 'Asshole' };
+const NAME_KEY = 'player_name';
 
 function GameLobbyPage() {
-    const {
-        createNewRoom,
-        joinExistingRoom,
-        isLoadingGame,
-        isLoadingRooms,
-        lobbyRooms,
-        error: contextError,
-        getActiveRooms
-    } = useGame();
-
-    const navigate = useNavigate();
     const { gameType } = useParams();
+    const [params] = useSearchParams();
+    const { user } = useAuth();
+    const { createNewRoom, joinExistingRoom, isBusy } = useGame();
 
-    const [activeTab, setActiveTab] = useState('create');
-    const [createPlayerName, setCreatePlayerName] = useState('');
-    const [joinRoomCode, setJoinRoomCode] = useState('');
-    const [joinPlayerName, setJoinPlayerName] = useState('');
-    const [localError, setLocalError] = useState('');
+    const linkedCode = (params.get('code') || '').toUpperCase().slice(0, 4);
+    const [tab, setTab] = useState('create');
+    const [code, setCode] = useState('');
+    const [name, setName] = useState(() => user?.username || localStorage.getItem(NAME_KEY) || '');
+    const [error, setError] = useState('');
+
+    // Links such as /lobby/asshole?code=ABCD open the join form, filled in.
+    useEffect(() => {
+        setTab(linkedCode || params.get('tab') === 'join' ? 'join' : 'create');
+        setCode(linkedCode);
+    }, [linkedCode, params]);
+
+    useEffect(() => setError(''), [tab, code]);
 
     useEffect(() => {
-        setLocalError('');
-    }, [activeTab]);
+        if (user) setName(user.username);
+    }, [user]);
 
-    useEffect(() => {
-        getActiveRooms(gameType);
-    }, [getActiveRooms, gameType]);
-
-    const handleCreateRoom = async (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault();
-        setLocalError(''); // Clear previous local errors
-
-        if (!createPlayerName.trim()) {
-            setLocalError('Please enter your name.');
-            return;
-        }
-
-        // createNewRoom in GameContext handles API call, state updates, and navigation
-        const result = await createNewRoom(gameType, createPlayerName.trim());
-        if (!result.success) {
-            setLocalError(result.error || 'Failed to create room. Please try again.');
-        }
+        setError('');
+        localStorage.setItem(NAME_KEY, name.trim());
+        const result = tab === 'create'
+            ? await createNewRoom(gameType, name.trim())
+            : await joinExistingRoom(code.trim(), name.trim());
+        if (!result.success) setError(result.error);
     };
-
-    const handleJoinRoom = async (event) => {
-        if (event) event.preventDefault(); // Event might be null if called from inline button
-        setLocalError(''); // Clear previous local errors
-
-        if (!joinRoomCode.trim() || joinRoomCode.trim().length !== 4) {
-            setLocalError('Room code must be 4 characters.');
-            return;
-        }
-        if (!joinPlayerName.trim()) {
-            setLocalError('Please enter your name.');
-            return;
-        }
-
-        const result = await joinExistingRoom(joinRoomCode.toUpperCase(), joinPlayerName.trim());
-        if (!result.success) {
-            setLocalError(result.error || 'Failed to join room. Please try again.');
-        }
-    };
-
-    const displayGameType = gameType ? gameType.charAt(0).toUpperCase() + gameType.slice(1).toLowerCase() : 'Game';
-
-    // Combine local error and context error
-    const currentError = localError || contextError;
 
     return (
-        <div className="game-lobby-page-container">
-            <h2>Join or Create Room for {displayGameType}</h2>
-
-            {currentError && <p className="error-message">{currentError}</p>}
-
-            <div className="tabs-container">
-                <button
-                    className={`tab-button ${activeTab === 'create' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('create')}
-                    disabled={isLoadingGame || isLoadingRooms}
-                >
-                    Create Room
-                </button>
-                <button
-                    className={`tab-button ${activeTab === 'join' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('join')}
-                    disabled={isLoadingGame || isLoadingRooms}
-                >
-                    Join Room
-                </button>
-            </div>
-
-            <div className="tab-content">
-                {isLoadingRooms && <p>Loading...</p>}
-
-                {activeTab === 'create' && (
-                    <form onSubmit={handleCreateRoom} className="form-section">
-                        <h2>Create New Game Room</h2>
-                        <div className="form-group">
-                            <label htmlFor="createPlayerName">Your Name:</label>
-                            <input
-                                type="text"
-                                id="createPlayerName"
-                                value={createPlayerName}
-                                onChange={(e) => setCreatePlayerName(e.target.value)}
-                                disabled={isLoadingGame || isLoadingRooms}
-                                required
-                            />
-                        </div>
-                        <button type="submit" disabled={isLoadingGame || isLoadingRooms || !createPlayerName.trim()}>
-                            Create Room
-                        </button>
-                    </form>
-                )}
-
-                {activeTab === 'join' && (
-                    <form onSubmit={handleJoinRoom} className="form-section">
-                        <h2>Join Existing Game Room</h2>
-                        <div className="form-group">
-                            <label htmlFor="joinRoomCode">Room Code:</label>
-                            <input
-                                type="text"
-                                id="joinRoomCode"
-                                value={joinRoomCode}
-                                onChange={(e) => setJoinRoomCode(e.target.value.toUpperCase())}
-                                disabled={isLoadingGame || isLoadingRooms}
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label htmlFor="joinPlayerName">Your Name:</label>
-                            <input
-                                type="text"
-                                id="joinPlayerName"
-                                value={joinPlayerName}
-                                onChange={(e) => setJoinPlayerName(e.target.value)}
-                                disabled={isLoadingGame || isLoadingRooms}
-                                required
-                            />
-                        </div>
-                        <button type="submit" disabled={isLoadingGame || isLoadingRooms || !joinRoomCode.trim() || !joinPlayerName.trim()}>
-                            Join Room
-                        </button>
-                    </form>
-                )}
-            </div>
-
-            <hr className="divider" /> {/* Visual separator */}
-
-            {/* Active Lobbies List (Read-only) - Now uses lobbyRooms from context */}
-            <div className="active-lobbies-section form-section">
-                <h3>Active Games List</h3>
-                {isLoadingRooms ? ( // Using isLoadingRooms from context for overall loading indicator
-                    <p>Loading active games...</p>
-                ) : lobbyRooms.length === 0 ? (
-                    <p>No active games available. Be the first to create one!</p>
-                ) : (
-                    <div className="lobbies-grid">
-                        {lobbyRooms
-                            .filter(lobby => lobby.game_type === gameType.toLowerCase()) // Filter by gameType
-                            .map((lobby) => (
-                                <div key={lobby.room_code} className="lobby-card small-card">
-                                    {/* Updated h4 tag to match requested structure */}
-                                    <h4>{gameType ? gameType.charAt(0).toUpperCase() + gameType.slice(1).toLowerCase() : 'Game'}</h4>
-                                    <p>Game: {lobby.game_type ? lobby.game_type.toUpperCase() : 'N/A'}</p>
-                                    <p>Host: {lobby.host_name}</p>
-                                    <p>Players: {lobby.player_count} / {lobby.max_players}</p>
-                                    <p className={`lobby-status status-${lobby.status.toLowerCase().replace(' ', '-')}`}>
-                                        Status: {lobby.status.replace('_', ' ')}
-                                    </p>
-                                </div>
-                            ))}
+        <div className="lobby">
+            <section className="lobby-main">
+                <div className="panel lobby-form">
+                    <h1>{GAME_NAMES[gameType] || 'Game'}</h1>
+                    <div className="tabs" role="tablist">
+                        <button role="tab" aria-selected={tab === 'create'} onClick={() => setTab('create')}>Create room</button>
+                        <button role="tab" aria-selected={tab === 'join'} onClick={() => setTab('join')}>Join room</button>
                     </div>
-                )}
-            </div>
+
+                    <form onSubmit={handleSubmit}>
+                        {tab === 'join' && (
+                            <label className="field">
+                                Room code
+                                <input
+                                    className="input input--code"
+                                    value={code}
+                                    maxLength={4}
+                                    autoComplete="off"
+                                    placeholder="4 characters"
+                                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                                    required
+                                />
+                            </label>
+                        )}
+                        <label className="field">
+                            Your name
+                            <input
+                                className="input"
+                                value={name}
+                                maxLength={20}
+                                placeholder="What should we call you?"
+                                onChange={(e) => setName(e.target.value)}
+                                required
+                            />
+                        </label>
+                        {error && <p className="form-error" role="alert">{error}</p>}
+                        <button
+                            className="btn btn--play btn--large"
+                            disabled={isBusy || !name.trim() || (tab === 'join' && code.trim().length !== 4)}
+                        >
+                            {tab === 'create' ? 'Create room' : 'Join room'}
+                        </button>
+                    </form>
+                </div>
+                <CardFan />
+            </section>
+
+            <section>
+                <h2>Open tables</h2>
+                <LiveRooms gameType={gameType} />
+            </section>
         </div>
     );
 }

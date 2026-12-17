@@ -1,69 +1,68 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './GameSelectionPage.css';
-
-import assholeGameImage from "../assets/asshole-thumbnail.jpg";
-import genericGameImage from "../assets/generic-game-thumbnail.png";
+import CardFan from './common/CardFan';
+import LiveRooms from './common/LiveRooms';
+import logo from '../assets/gregs-games-social-logo-v2.png';
 
 function GameSelectionPage() {
     const navigate = useNavigate();
+    const [code, setCode] = useState('');
 
-    const handleSelectGame = (gameType) => {
-        navigate(`/lobby/${gameType}`);
+    const joinWithCode = (event) => {
+        event.preventDefault();
+        navigate(`/lobby/asshole?code=${encodeURIComponent(code)}`);
     };
 
     return (
-        <div className="game-selection-page">
-            <h2>Select a Game</h2>
-            <div className="game-list">
-                {/* Asshole Game Card */}
-                <div className="game-card">
-                    <img src={assholeGameImage} alt="Asshole Game Thumbnail" className="game-thumbnail" />
-                    <div className="game-details"> {/* Changed from game-item for better semantics */}
-                        <h3>Asshole (Presidents)</h3>
-                        <p>A popular shedding-type card game where players try to get rid of all their cards as fast as possible.</p>
-                        <div className="game-options">
-                            {/* This Link directly navigates to the lobby creation/joining page for "asshole" */}
-                            <button
-                                className="button create-game-button"
-                                onClick={() => handleSelectGame('asshole')}
-                            >
-                                Play
-                            </button>
-                            {/* Placeholder buttons for future functionality */}
-                            {/* 
-                            <button
-                                className="button create-game-button"
-                                onClick={() => handleCreateGame('asshole')}
-                                disabled // Disable until feature is ready
-                            >
-                                Create Game
-                            </button>
-                            <button
-                                className="button join-game-button"
-                                onClick={() => handleJoinGame('asshole')}
-                                disabled // Disable until feature is ready
-                            >
-                                Join Game
-                            </button> 
-                            */}
-                        </div>
+        <div className="home">
+            <section className="hero">
+                <div className="hero-text">
+                    <h1>Card night,<br />wherever you are</h1>
+                    <p>Deal in your friends and race to empty your hand. No download, no account needed.</p>
+                    <div className="hero-actions">
+                        <button className="btn btn--play btn--large" onClick={() => navigate('/lobby/asshole')}>Play</button>
+                        <form className="hero-join" onSubmit={joinWithCode}>
+                            <input
+                                className="input input--code"
+                                aria-label="Room code"
+                                placeholder="Room code"
+                                value={code}
+                                maxLength={4}
+                                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                            />
+                            <button className="btn" disabled={code.trim().length !== 4}>Join</button>
+                        </form>
                     </div>
                 </div>
+                <CardFan />
+            </section>
 
-                {/* Placeholder for other games */}
-                <div className="game-card coming-soon">
-                    <img src={genericGameImage} alt="Coming Soon Game Thumbnail" className="game-thumbnail" />
-                    <div className="game-details">
-                        <h3>Another Game (Coming Soon)</h3>
-                        <p>Description for another exciting game that will be available in the future!</p>
-                        <div className="game-actions">
-                             <button className="button" disabled>Coming Soon</button>
-                        </div>
+            <section>
+                <h2>Games</h2>
+                <div className="game-tiles">
+                    <button className="game-tile game-tile--asshole" onClick={() => navigate('/lobby/asshole')}>
+                        <CardFan />
+                        <span className="game-tile-text">
+                            <strong>Asshole</strong>
+                            <span>Also known as Presidents. First one out of cards rules the table. 4 to 10 players.</span>
+                        </span>
+                    </button>
+                    <div className="game-tile game-tile--soon">
+                        <img src={logo} alt="" />
+                        <span className="game-tile-text">
+                            <strong>More games</strong>
+                            <span>Poker and party games are next on Greg's list.</span>
+                        </span>
+                        <span className="tag">Soon</span>
                     </div>
                 </div>
-                {/* Add more game cards as they are implemented. */}
-            </div>
+            </section>
+
+            <section>
+                <h2>Open tables</h2>
+                <LiveRooms />
+            </section>
         </div>
     );
 }

@@ -1,836 +1,201 @@
-/* --- Base Styles (Mobile-First Defaults) --- */
-.asshole-game-board-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-grow: 1;
-  justify-content: center;
-  width: 90%;
-  max-width: 1200px;
-  margin: var(--spacing-sm) auto;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  box-shadow: 0 4px 15px var(--shadow-black);
-  min-height: auto;
-  position: relative;
-  padding: var(--spacing-md);
-}
-
-.asshole-game-board-wrapper h2 {
-  color: var(--text-primary);
-  margin-bottom: var(--spacing-md);
-  font-size: 1.8em;
-  letter-spacing: 1px;
-  text-align: center;
-  position: relative;
-  z-index: 5;
-}
-
-.asshole-game-board-wrapper h3 {
-  color: var(--text-primary);
-  margin-bottom: var(--spacing-lg);
-  font-size: 1em;
-  text-align: center;
-  position: relative;
-  z-index: 5;
-}
-
-.error-message {
-  color: var(--status-error);
-  font-size: 1em;
-  margin-top: var(--spacing-md);
-  text-align: center;
-}
-
-/* --- Game Board Area --- */
-.game-board {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  max-width: 1200px;
-  margin-top: var(--spacing-md);
-}
-
-.game-board-layout {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: auto auto auto auto;
-  grid-template-areas:
-    "top-players"
-    "main-area"
-    "controls"
-    "player-hand";
-  gap: var(--spacing-sm);
-  width: 100%;
-  height: 100%;
-  overflow-x: hidden;
-}
-
-/* --- Pile Area --- */
-.top-players {
-  grid-area: top-players;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: var(--spacing-md);
-  flex-wrap: wrap;
-  padding: var(--spacing-sm);
-  background-color: rgba(0, 0, 0, 0.2);
-  border-radius: var(--border-radius-md);
-  min-height: 100px;
-  width: 100%;
-}
-
-.main-area {
-  grid-area: main-area;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-sm);
-  background-color: rgba(0, 0, 0, 0.3);
-  border-radius: var(--border-radius-md);
-  min-height: 150px;
-  width: 35%;
-  position: relative;
-}
-
-/* --- Interrupt Overlay Area Styles --- */
-.interrupt-overlay {
+.asshole-board,
+.table3d,
+.table3d-canvas {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.7);
-  color: white;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 20px;
-  box-sizing: border-box;
-  border-radius: 8px;
-  z-index: 10;
+  inset: 0;
 }
 
-.interrupt-overlay h3 {
-  margin-top: 0;
-  color: #ffd700;
-}
-
-.interrupt-overlay p {
-  margin-bottom: 10px;
-}
-
-.interrupt-overlay .interrupt-actions button {
-  margin: 5px;
-  padding: 10px 15px;
-  font-size: 1em;
-  cursor: pointer;
-}
-
-.interrupt-overlay .current-interrupt-bids {
-  margin-top: 15px;
-  font-size: 0.9em;
-}
-
-.interrupt-overlay .current-interrupt-bids ul {
-  list-style: none;
-  padding: 0;
-  max-height: 80px;
-  overflow-y: auto;
-}
-
-.interrupt-overlay .current-interrupt-bids li {
-  margin-bottom: 3px;
-}
-
-.controls-area {
-  grid-area: controls;
-  display: flex;
-  flex-direction: row;
-  width: 30%;
-  box-sizing: border-box;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-md);
-  margin-bottom: var(--spacing-sm);
-}
-
-.pile-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-height: 150px;
-  position: relative;
-  width: 100%;
-  max-width: 250px;
-  margin: 0 auto;
-}
-
-.pile-area h4 {
-  margin-bottom: var(--spacing-sm);
-  font-size: 1.1em;
-  color: var(--text-primary);
-}
-
-.pile-cards-display {
-  display: flex;
-  position: relative;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  height: 120px;
-  max-width: 120px;
-  margin-bottom: var(--spacing-sm);
-  overflow: hidden;
-}
-
-.pile-cards-display .card {
-  width: 70px;
-  height: 98px;
-  border-radius: 8px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
-  position: absolute;
-  transform-origin: center;
-  transition: all 0.3s ease-out;
-  top: 50%;
-  left: 50%;
-}
-
-.pile-cards-display .card:nth-last-child(1) {
-  z-index: 5;
-  transform: translate(-50%, -50%) rotate(0deg);
-}
-.pile-cards-display .card:nth-last-child(2) {
-  z-index: 4;
-  transform: translate(calc(-50% - 7px), calc(-50% - 4px)) rotate(-3deg);
-}
-.pile-cards-display .card:nth-last-child(3) {
-  z-index: 3;
-  transform: translate(calc(-50% + 7px), calc(-50% + 4px)) rotate(3deg);
-}
-.pile-cards-display .card:nth-last-child(4) {
-  z-index: 2;
-  transform: translate(calc(-50% - 14px), calc(-50% - 8px)) rotate(-6deg);
-}
-.pile-cards-display .card:nth-last-child(5) {
-  z-index: 1;
-  transform: translate(calc(-50% + 14px), calc(-50% + 8px)) rotate(6deg);
-}
-
-.pile-info {
-  font-size: 0.9em;
-  color: var(--text-secondary);
-  margin-top: var(--spacing-sm);
-}
-
-.no-pile-message {
-  font-style: italic;
-  color: var(--text-secondary);
-}
-
-/* Animations */
-.animating-pile-clear {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.animating-pile-clear .card-wrapper {
-  position: absolute;
-  animation: pileClearSweepAway 0.8s ease-out forwards;
-  --end-x: 0px;
-  --end-y: 0px;
-  --end-rotate: 0deg;
-}
-
-@keyframes fadeAndShrink {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-}
-
-@keyframes pileClearSweepAway {
-  0% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0deg) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--end-x), var(--end-y)) rotate(var(--end-rotate))
-      scale(0.8);
-  }
-}
-
-/* --- Opponent Display Styles --- */
-.opponent-display {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--spacing-sm);
-  width: 100%;
-  justify-content: space-between;
-  padding: var(--spacing-sm);
-  border: 1px solid var(--border-dark);
-  border-radius: var(--border-radius-md);
-  background-color: var(--bg-card);
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-}
-
-.opponent-display.current-turn {
-  border-color: var(--color-primary);
-  box-shadow:
-    0 0 10px var(--color-primary),
-    inset 0 0 5px var(--color-primary);
-  transform: translateY(-5px);
-}
-
-.opponent-info {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--spacing-xs);
-  margin-bottom: 0;
-}
-
-.opponent-name {
-  font-weight: 600;
-  font-size: 1em;
-  color: var(--text-primary);
-}
-
-.opponent-cards-count {
-  font-size: 0.7em;
-  color: var(--text-secondary);
-}
-
-.opponent-cards {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0;
-}
-
-.opponent-cards .card {
-  width: 45px;
-  height: 63px;
-  border-radius: var(--border-radius-sm);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  margin-right: -25px;
-}
-
-.opponent-cards .card:last-child {
-  margin-right: 0;
-}
-
-/* --- Player Hand Area --- */
-.player-hand-container {
-  grid-area: player-hand;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  position: relative;
-  width: 100%;
-  overflow-x: hidden;
-  padding: var(--spacing-md) 0;
-  margin-top: var(--spacing-lg);
-  perspective: 1000px;
-}
-
-/* Style for individual cards within the hand */
-.player-hand-container .card {
-  width: 100px;
-  height: 140px;
-  margin-left: -20px;
-  transition:
-    transform 0.2s ease-out,
-    margin-left 0.2s ease-out,
-    z-index 0.1s ease;
-  cursor: pointer;
-  position: relative;
-  z-index: 1;
-  transform-origin: bottom center;
-  transform: rotate(0deg);
-}
-
-.player-hand-container .card:first-child {
-  margin-left: 0;
-}
-
-/* Hover effect */
-.player-hand-container .card:hover {
-  z-index: 10;
-  transform: translateY(-5px) scale(1.02);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-}
-
-/* Active/selected card style */
-.player-hand-container .card.selected {
-  border: 3px solid var(--action-primary);
-  box-shadow: 0 0 10px
-    color-mix(in srgb, var(--action-primary) 70%, transparent);
-  transform: translateY(-15px) scale(1.05);
-  z-index: 15;
-}
-
-/* Individual card image/face */
-.card-image {
-  width: 80px;
-  height: 110px;
-  background-color: var(--color-off-white);
-  border: 1px solid var(--border-default);
-  border-radius: var(--border-radius-default);
-  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
-  cursor: pointer;
-  transition:
-    transform 0.1s ease-in-out,
-    box-shadow 0.1s ease-in-out;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: var(--color-dark-text);
-  font-weight: bold;
-  font-size: 0.9em;
-  position: relative;
-}
-
-.card-image img {
-  max-width: 100%;
-  max-height: 100%;
+.table3d-canvas canvas {
   display: block;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
 }
 
-.card-image.no-image {
-  background-color: var(--color-white);
-  font-size: 1em;
+/* ---------- Player tags ---------- */
+.table3d-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
-.card-image.selected {
-  transform: translateY(-5px);
-  box-shadow: 0 5px 15px
-    color-mix(in srgb, var(--action-primary) 60%, transparent);
-  border-color: var(--action-primary);
-}
-
-/* --- Action Buttons --- */
-.game-top-bar {
+.player-tag {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  margin-bottom: var(--spacing-md);
-  padding: 0 var(--spacing-sm);
-  width: 100%;
-  gap: var(--spacing-sm);
+  gap: 0.6rem;
+  padding: 5px 16px 5px 5px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(16, 13, 37, 0.85);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.game-board-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 0;
-  margin-bottom: 0;
-  gap: var(--spacing-sm);
-  flex-shrink: 0;
-  width: 100%;
+.player-tag--turn {
+  border-color: var(--yellow);
+  box-shadow: 0 0 24px rgba(254, 205, 25, 0.5);
 }
 
-.player-turn-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-xs);
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  max-width: 400px;
-}
-
-.room-management-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  justify-content: center;
-  width: 100%;
-  max-width: 400px;
-}
-
-/* Base button style */
-.button {
-  padding: var(--spacing-sm) var(--spacing-md);
-  border: none;
-  border-radius: var(--border-radius-default);
-  font-size: 1em;
-  font-weight: bold;
-  cursor: pointer;
-  transition:
-    background-color 0.3s ease,
-    transform 0.1s ease,
-    box-shadow 0.3s ease;
-  flex-grow: 1;
-  min-width: 100px;
-  color: var(--color-white);
-  width: 100%;
-}
-
-/* Other button styles (play, pass, leave, delete) */
-.button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-}
-
-.button:disabled {
-  background-color: var(--action-disabled);
-  cursor: not-allowed;
+.player-tag--away {
   opacity: 0.6;
-  color: var(--text-disabled);
 }
 
-.play-button {
-  background-color: var(--color-vibrant-green);
-}
-.play-button:hover:not(:disabled) {
-  background-color: var(--action-accent-dark);
-}
-.pass-button {
-  background-color: var(--action-primary);
-}
-.pass-button:hover:not(:disabled) {
-  background-color: var(--action-hover);
-}
-.leave-room-button {
-  padding: var(--spacing-sm) var(--spacing-xs);
-  font-size: 0.8em;
-  background-color: var(--color-gold-yellow);
-  color: var(--text-on-light);
-}
-.leave-room-button:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--color-gold-yellow) 90%, black);
-}
-.delete-room-button {
-  background-color: var(--color-deep-red);
-}
-.delete-room-button:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--color-deep-red) 90%, black);
+.player-tag-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
 }
 
-.start-game-button {
-  width: 100%;
-  font-size: 1em;
-  padding: var(--spacing-md);
-  margin-top: var(--spacing-md);
+.player-tag-text strong {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* --- Rankings / Game Over Section --- */
-.rankings-section {
-  margin-top: var(--spacing-lg);
-  background-color: var(--bg-card);
-  padding: var(--spacing-lg);
-  border-radius: var(--border-radius-default);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+.player-tag-text small {
+  color: var(--text-secondary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- Status and actions ---------- */
+.game-status {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  max-width: min(340px, 45vw);
+  padding: 0.7rem 1.1rem;
+  border-radius: var(--radius);
+  background: rgba(16, 13, 37, 0.8);
+  line-height: 1.35;
+  text-align: right;
+}
+
+.game-status span {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.turn-actions,
+.interrupt {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 30%;
+  transform: translateX(-50%);
+}
+
+.turn-actions {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.turn-actions .btn--ghost {
+  background: rgba(16, 13, 37, 0.85);
+}
+
+.interrupt {
+  width: min(500px, calc(100vw - 2rem));
+  padding: 1rem 1.2rem;
+  border: 2px solid var(--red);
+  border-radius: var(--radius-lg);
+  background: rgba(28, 24, 56, 0.97);
+  box-shadow: 0 0 50px rgba(233, 69, 96, 0.5);
   text-align: center;
-  width: 90%;
-  max-width: 500px;
-  color: var(--text-primary);
 }
 
-.rankings-section h3 {
-  color: var(--action-primary);
-  margin-bottom: var(--spacing-md);
+.interrupt h2 {
+  font-size: 1.8rem;
+  font-weight: 900;
 }
 
-.rankings-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.interrupt p {
+  margin: 0.4rem 0 0.9rem;
 }
 
-.rankings-list li {
-  font-size: 1.1em;
-  padding: var(--spacing-xs) 0;
-  border-bottom: 1px solid var(--border-default);
-  color: var(--text-primary);
+.interrupt-timer {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
 }
 
-.rankings-list li:last-child {
-  border-bottom: none;
+.interrupt-timer span {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+  transform-origin: left;
+  animation: run-out linear forwards;
 }
 
-/* =========================================================================== */
-/* --- Responsive Adjustments (min-width for larger screens) --- */
-/* =========================================================================== */
-
-/* --- Medium Screens (Tablets & up) --- */
-@media (min-width: 768px) {
-  .asshole-game-board-wrapper {
-    margin: var(--spacing-md) auto;
-    min-height: 70vh;
-    width: 100%;
-  }
-
-  .asshole-game-board-wrapper h2 {
-    font-size: 2.2em;
-  }
-
-  .asshole-game-board-wrapper h3 {
-    font-size: 1.2em;
-  }
-
-  .error-message {
-    font-size: 1.1em;
-  }
-
-  .game-board-layout {
-    grid-template-columns: 1fr 2fr 1fr;
-    grid-template-rows: auto 1fr auto;
-    grid-template-areas:
-      "top-players top-players top-players"
-      "left-pad main-area right-pad"
-      ". player-hand ."
-      ". controls .";
-    gap: var(--spacing-md);
-  }
-
-  /* Specific Grid Area Styling for larger screens */
-  .top-players {
-    grid-area: top-players;
-    padding: var(--spacing-md);
-    min-height: 120px;
-    gap: var(--spacing-lg);
-  }
-
-  .main-area {
-    grid-area: main-area;
-    padding: var(--spacing-md);
-    min-height: 200px;
-    grid-column: 2 / 3;
-    width: auto;
-  }
-
-  .controls-area {
-    grid-area: controls;
-    grid-column: 3 / 4;
-    justify-content: flex-end;
-    align-items: center;
-    flex-direction: row;
-    gap: var(--spacing-md);
-    padding: var(--spacing-md);
-    width: auto;
-  }
-
-  .pile-area {
-    width: 100%;
-    max-width: 300px;
-    min-height: 200px;
-  }
-
-  .pile-area h4 {
-    font-size: 1.2em;
-  }
-
-  .pile-cards-display {
-    height: 200px;
-    max-width: 200px;
-  }
-
-  .pile-cards-display .card {
-    width: 120px;
-    height: 168px;
-  }
-  .pile-cards-display .card:nth-last-child(2) {
-    transform: translate(calc(-50% - 12px), calc(-50% - 6px)) rotate(-3deg);
-  }
-  .pile-cards-display .card:nth-last-child(3) {
-    transform: translate(calc(-50% + 12px), calc(-50% + 6px)) rotate(3deg);
-  }
-  .pile-cards-display .card:nth-last-child(4) {
-    transform: translate(calc(-50% - 24px), calc(-50% - 12px)) rotate(-6deg);
-  }
-  .pile-cards-display .card:nth-last-child(5) {
-    transform: translate(calc(-50% + 24px), calc(-50% + 12px)) rotate(6deg);
-  }
-
-  .opponent-display {
-    flex-direction: column;
-    align-items: center;
-    gap: var(--spacing-sm);
-    width: auto;
-    justify-content: center;
-  }
-
-  .opponent-info {
-    flex-direction: column;
-    gap: var(--spacing-xs);
-    margin-bottom: var(--spacing-xs);
-  }
-
-  .opponent-name {
-    font-size: 1.1em;
-  }
-
-  .opponent-cards-count {
-    font-size: 0.8em;
-  }
-
-  .opponent-cards .card {
-    width: 60px;
-    height: 84px;
-    margin-right: -40px;
-  }
-
-  .player-hand-container {
-    padding: var(--spacing-lg) 0;
-    margin-top: var(--spacing-xl);
-    grid-column: 2 / 3;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .player-hand-container .card {
-    width: 130px;
-    height: 182px;
-    margin-left: -40px;
-  }
-  .player-hand-container .card:hover {
-    transform: translateY(-15px) scale(1.05);
-  }
-  .player-hand-container .card.selected {
-    transform: translateY(-25px) scale(1.08);
-  }
-
-  .card-image {
-    width: 100px;
-    height: 140px;
-  }
-  .card-image.selected {
-    transform: translateY(-8px);
-  }
-
-  .game-top-bar {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 0;
-  }
-
-  .game-board-actions {
-    flex-direction: row;
-    align-items: flex-end;
-    gap: var(--spacing-sm);
-    width: auto;
-  }
-
-  .player-turn-actions {
-    flex-direction: row;
-    gap: var(--spacing-sm);
-    width: auto;
-    align-items: flex-end;
-  }
-
-  .room-management-actions {
-    flex-direction: column;
-    gap: var(--spacing-sm);
-    width: auto;
-    align-items: flex-end;
-  }
-
-  .button {
-    width: auto;
-    min-width: 150px;
-    font-size: 1.1em;
-    padding: var(--spacing-md);
-  }
-
-  .start-game-button {
-    width: auto;
-    font-size: 1.2em;
-    padding: var(--spacing-md) var(--spacing-lg);
-    margin-top: 0;
-  }
-
-  .rankings-section {
-    width: 80%;
+@keyframes run-out {
+  to {
+    transform: scaleX(0);
   }
 }
 
-/* --- Large Screens (Desktops & up) --- */
-@media (min-width: 1024px) {
-  .asshole-game-board-wrapper {
-    margin: var(--spacing-lg) auto;
-  }
-
-  .game-board-layout {
-    grid-template-areas:
-      "top-players top-players top-players"
-      "side-panel-left main-area side-panel-right"
-      ". player-hand ."
-      ". controls .";
-  }
+.interrupt-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 1rem;
 }
 
-.main-game-content {
-  margin-left: 0;
+/* ---------- Flat table, for browsers without WebGL ---------- */
+.table2d {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 72px 1rem 1rem;
+  background: radial-gradient(circle at 50% 45%, #2fa06a, #0a4332 75%);
 }
-@media (min-width: var(--breakpoint-md)) {
-  .main-game-content {
-    /* margin-left: var(--spacing-lg); */
-  }
+
+.table2d-players,
+.table2d-pile {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
 }
 
-@media (max-width: 768px) {
-  .game-board-layout {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-sm);
-    width: 100%;
-    height: auto;
-    padding: var(--spacing-sm);
+/* ---------- Small screens ---------- */
+@media (max-width: 700px) {
+  .player-tag {
+    padding: 3px 10px 3px 3px;
+    gap: 0.4rem;
+    font-size: 0.8rem;
   }
 
-  .main-area {
-    width: 100%;
-    min-height: 300px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--bg-card);
-    border-radius: var(--border-radius-default);
-    padding: var(--spacing-md);
+  .player-tag .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
   }
 
-  .top-players {
-    width: 100%;
-    order: 1;
+  .player-tag-text strong {
+    max-width: 74px;
   }
 
-  .player-hand {
-    width: 100%;
-    order: 3;
+  .game-status {
+    top: 68px;
+    left: 14px;
+    max-width: none;
+    padding: 0.45rem 0.8rem;
+    font-size: 0.85rem;
+    text-align: center;
   }
 
-  .controls {
-    width: 100%;
-    order: 4;
+  .turn-actions .btn--large,
+  .interrupt .btn--large {
+    min-height: 50px;
+    padding: 0 1.5rem;
+    font-size: 1.05rem;
   }
 }
